@@ -9,15 +9,15 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/cua2rua.mp4">Watch the demo</a> &nbsp;·&nbsp;
+  <a href="docs/media/cua2rua.mp4">Full demo · 75 s</a> &nbsp;·&nbsp;
   <a href="#the-c2r-loop">How it works</a> &nbsp;·&nbsp;
   <a href="#run-livsyndive">Quickstart</a> &nbsp;·&nbsp;
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-[![Play the 75-second film. A gripper places a screwdriver in a holder and lifts a water bottle.](docs/media/demo.jpg)](docs/media/cua2rua.mp4)
+[![Play the 75-second film. A gripper places a screwdriver in a holder and lifts a water bottle.](docs/media/preview.gif)](https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4)
 
-<p align="center"><sub>01 &nbsp; Place a screwdriver &nbsp; · &nbsp; 02 &nbsp; Pick up a bottle &nbsp; · &nbsp; 75 s &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">Open MP4</a></sub></p>
+<p align="center"><sub>01 &nbsp; Place a screwdriver &nbsp; · &nbsp; 02 &nbsp; Pick up a bottle &nbsp; · &nbsp; 75 s &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">Download MP4</a></sub></p>
 
 In a skydive, the city starts as a pattern of streets. As you descend, the skyline resolves into individual buildings. At the workbench, the same change of scale takes us from “put the screwdriver away” to the few millimetres between its tip and the rim of the holder.
 

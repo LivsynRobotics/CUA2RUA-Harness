@@ -5,10 +5,10 @@
 <h1 align="center">CUA2RUA Harness: From Skydive to Skyline</h1>
 
 <p align="center">让智能体看着操作员眼前的界面，控制真实的机械臂。</p>
-<p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <a href="docs/media/cua2rua.mp4">观看演示</a> &nbsp;·&nbsp; <a href="docs/livsyndive.zh-CN.md">安装与配置</a></p>
+<p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <a href="docs/media/cua2rua.mp4">完整演示 · 75 秒</a> &nbsp;·&nbsp; <a href="docs/livsyndive.zh-CN.md">安装与配置</a></p>
 
-[![观看 75 秒演示。机械臂先将螺丝刀放入笔筒，再提起矿泉水瓶。](docs/media/demo.jpg)](docs/media/cua2rua.mp4)
-<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶 &nbsp; · &nbsp; 75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">打开 MP4</a></sub></p>
+[![观看 75 秒演示。机械臂先将螺丝刀放入笔筒，再提起矿泉水瓶。](docs/media/preview.gif)](https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4)
+<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶 &nbsp; · &nbsp; 75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">下载 MP4</a></sub></p>
 
 从高空俯冲而下，脚下的北京起初只有街巷的经纬。穿过云层，一座座楼宇才从天际线上显出轮廓。**从 Skydive 到 Skyline**，视线由远及近。回到工作台上，一句「把螺丝刀放好」，最终落在刀尖与筒口之间的几毫米。
 
