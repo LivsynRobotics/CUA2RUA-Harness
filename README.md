@@ -73,4 +73,4 @@ A useful bridge has to work in both directions. A person should be able to trace
 
 ## License & credits
 
-The [MIT license](LICENSE) covers the source code, including the original Freefall attribution. Livsyn branding, demo footage and music are excluded. The film features [“Warm Rock” by Yara Blok](https://www.bilibili.com/video/BV1Mq6mYsEce/). Third-party clients and speech models retain their respective licenses.
+The [MIT license](LICENSE) covers the source code, including the original Freefall attribution. Livsyn branding, demo footage and music are excluded.
