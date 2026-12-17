@@ -1,16 +1,17 @@
 <p align="center">
-  <img src="docs/media/livsyn-skyline.svg" width="352" alt="LIVSYN 灵生 · 北京天际线">
+  <img src="docs/media/livsyn-skyline.svg" width="308" alt="LIVSYN 灵生 · 天际线">
 </p>
 
 <h1 align="center">CUA2RUA Harness: From Skydive to Skyline</h1>
 
 <p align="center">让智能体看着操作员眼前的界面，控制真实的机械臂。</p>
-<p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <a href="docs/media/cua2rua.mp4">完整演示 · 75 秒</a> &nbsp;·&nbsp; <a href="docs/livsyndive.zh-CN.md">安装与配置</a></p>
+<p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd">完整演示 · 75 秒</a> &nbsp;·&nbsp; <a href="docs/livsyndive.zh-CN.md">安装与配置</a></p>
 
-[![观看 75 秒演示。机械臂先将螺丝刀放入笔筒，再提起矿泉水瓶。](docs/media/preview.gif)](https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4)
-<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶 &nbsp; · &nbsp; 75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">下载 MP4</a></sub></p>
+https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
-从高空俯冲而下，脚下的北京起初只有街巷的经纬。穿过云层，一座座楼宇才从天际线上显出轮廓。**从 Skydive 到 Skyline**，视线由远及近。回到工作台上，一句「把螺丝刀放好」，最终落在刀尖与筒口之间的几毫米。
+<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶 &nbsp; · &nbsp; 75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">下载原画 MP4</a></sub></p>
+
+从高空俯冲而下，脚下的城市起初只有街巷的经纬。穿过云层，一座座楼宇才从天际线上显出轮廓。**从 Skydive 到 Skyline**，视线由远及近。回到工作台上，一句「把螺丝刀放好」，最终落在刀尖与筒口之间的几毫米。
 
 **CUA2RUA，简称 C2R**，连接了两类智能体。计算机使用智能体（Computer Use Agent，CUA）通过 LivsynDive 观察操作界面，选择并点击控件。机器人使用智能体（Robot Use Agent，RUA）执行对应的动作。新的相机画面再回到 CUA，成为下一次决策的依据。
 
