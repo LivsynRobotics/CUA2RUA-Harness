@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/livsyn-skyline.svg" width="308" alt="LIVSYN 灵生 · Skyline">
+  <img src="docs/media/livsyn-cr.svg" width="308" alt="LIVSYN 灵生 · CUA to RUA">
 </p>
 
 <h1 align="center">CUA2RUA Harness: From Skydive to Skyline</h1>
@@ -17,8 +17,11 @@
 
 https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
+<p align="center"><sub>75 s &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">Download original MP4</a></sub></p>
 
-<p align="center"><sub>01 &nbsp; Place a screwdriver &nbsp; · &nbsp; 02 &nbsp; Pick up a bottle &nbsp; · &nbsp; 75 s &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">Download original MP4</a></sub></p>
+![Place a screwdriver (left) and pick up a bottle (right)](docs/media/preview.gif)
+
+<p align="center"><sub>01 &nbsp; Place a screwdriver &nbsp; · &nbsp; 02 &nbsp; Pick up a bottle</sub></p>
 
 In a skydive, the city starts as a pattern of streets. As you descend, the skyline resolves into individual buildings. At the workbench, the same change of scale takes us from “put the screwdriver away” to the few millimetres between its tip and the rim of the holder.
 

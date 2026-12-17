@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/livsyn-skyline.svg" width="308" alt="LIVSYN 灵生 · 天际线">
+  <img src="docs/media/livsyn-cr.svg" width="308" alt="LIVSYN 灵生 · CUA 到 RUA">
 </p>
 
 <h1 align="center">CUA2RUA Harness: From Skydive to Skyline</h1>
@@ -9,7 +9,11 @@
 
 https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
-<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶 &nbsp; · &nbsp; 75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">下载原画 MP4</a></sub></p>
+<p align="center"><sub>75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">下载原画 MP4</a></sub></p>
+
+![左侧放置螺丝刀，右侧抓取矿泉水瓶](docs/media/preview.gif)
+
+<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶</sub></p>
 
 从高空俯冲而下，脚下的城市起初只有街巷的经纬。穿过云层，一座座楼宇才从天际线上显出轮廓。**从 Skydive 到 Skyline**，视线由远及近。回到工作台上，一句「把螺丝刀放好」，最终落在刀尖与筒口之间的几毫米。
 
