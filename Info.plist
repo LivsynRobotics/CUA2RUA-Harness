@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.livsyn.multimodel</string>
+<key>CFBundleName</key><string>灵生多模型</string>
+<key>CFBundleDisplayName</key><string>灵生多模型</string>
+<key>CFBundleExecutable</key><string>LivsynMulti</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>灵生多模型使用麦克风在本机识别中文语音。</string>
+<key>NSScreenCaptureUsageDescription</key><string>启用看屏时，提问及操作时将当前画面或识别文字发送至选中的模型。本机自检不会上传画面。</string>
+</dict></plist>

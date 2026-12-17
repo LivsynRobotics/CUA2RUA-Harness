@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>灵生多模型</title><link rel="stylesheet" href="ui.css">
+</head><body>
+<div id="grip" aria-hidden="true"></div>
+<header>
+<div id="brand"><img draggable="false" src="logo.png" alt="LIVSYN 灵生"></div>
+<div id="route"><i></i><span id="selected">选择模型</span><b data-icon="chevron"></b><select id="quick" aria-label="切换模型"></select></div>
+<div class="space"></div>
+<button id="fresh" title="停止任务并清空全部平台对话 ⌘N" aria-label="清空上下文">清空</button>
+<button id="size" title="切换悬浮窗" data-icon="expand"></button>
+<button id="settings" title="设置 ⌘," data-icon="settings"></button>
+</header>
+<main>
+<div id="compactText"><span id="status"></span><span id="snippet"></span><button id="skip" class="skip" hidden title="跳过本条回复，继续对话"><b data-icon="skip"></b>跳过</button></div>
+<div id="intro">
+<canvas id="orb"></canvas>
+<h1 id="headline">想聊点什么？</h1>
+<button id="skipFull" class="skip" hidden title="跳过本条回复，继续对话"><b data-icon="skip"></b>跳过</button>
+<div id="hint">点击麦克风开始对话，或直接输入文字</div>
+</div>
+<div id="log" aria-live="polite"></div>
+</main>
+<section id="bottom">
+<div id="alert" hidden><span></span><button id="resolve">打开设置</button><button id="dismiss" data-icon="close"></button></div>
+<div id="modes"><button id="live" class="chosen"><b data-icon="audio"></b>实时对话</button><button id="segment"><b data-icon="mic"></b>分段语音</button></div>
+<div id="composer">
+
+<div id="line"><textarea rows="1" placeholder="输入消息，试试「打开微信」" id="prompt" aria-label="输入消息"></textarea><button id="send" title="发送 ↵" data-icon="send"></button></div>
+<div id="actions">
+<button id="screen" title="后台实时读取当前屏幕，提问和操作时发送最新画面"><b data-icon="screen"></b>实时看屏</button>
+<button id="control" title="开启后按你的指令自动点击、滚动、输入和按键"><b data-icon="mouse"></b>电脑操作</button>
+<div class="space"></div>
+<button id="mode" title="切换语音模式">实时</button><button id="sound" title="朗读回复" data-icon="sound"></button>
+<button id="mic" title="全局快捷键 ⌃⌥⇧空格" class="primary"><b data-icon="mic"></b><span>开始对话</span></button>
+</div></div>
+<div id="foot"><i></i><span>SenseVoice · MeloTTS</span><div></div><span id="model">Codex</span></div>
+</section>
+<dialog id="panel">
+<div class="row"><h2>设置</h2><div class="space"></div><button id="close" aria-label="关闭设置" data-icon="close"></button></div>
+<label>当前模型<select id="models"></select></label>
+<p class="note" id="modelHint"></p>
+<label title="成功时只打勾，正常问答和报错仍保留">省略操作播报<input id="quietActions" type="checkbox" checked></label>
+<h3>网络配置</h3>
+<div id="network"><strong id="netstate"></strong><p id="netinfo"></p><p id="channel"></p></div>
+<label>锁定的 Clash 节点<input id="node" placeholder="填写当前节点名称" maxlength="100" spellcheck="false"></label>
+<label>本机代理端口<input id="port" type="number" min="1" max="65535"></label>
+<p class="note">所有模型均检查 Clash 节点、端口和 TUN。Claude 仅走 hhdc，不自动换线。</p>
+<div class="row tools"><button id="clash">打开 Clash ↗</button><button id="cc">CC Switch ↗</button></div>
+<h3>系统权限<button id="selftest" hidden title="短暂读取麦克风、画面和访达的辅助功能接口，不保存、不上传">本机自检</button></h3><p class="note" id="diagnosis" role="status">点击未授权项，允许后自动刷新。录屏按系统提示重启生效。看屏时只向所选平台提供当前画面或文字坐标。</p>
+<div class="row tools"><button id="micro">麦克风 ↗</button><button id="record">屏幕录制 ↗</button><button id="ax">辅助功能 ↗</button></div>
+<div class="row" id="footer"><button id="test">检测已存配置</button><div class="space"></div><button id="save" class="primary">保存并检测</button></div>
+</dialog>
+<script src="ui.js"></script></body></html>

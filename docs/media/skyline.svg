@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" role="img"><title>CUA2RUA Harness | Beijing</title>
+<defs>
+<linearGradient id="dawn" x1="0" y1="1" x2="0.9" y2="0"><stop stop-color="#38139d"/><stop offset="0.58" stop-color="#5516d7"/><stop offset="1" stop-color="#8754f6"/></linearGradient>
+</defs>
+<rect width="320" height="320" rx="78" fill="url(#dawn)"/>
+<g fill="#fff">
+<path d="M22 243h24v-24h11v-13H37q33-7 45-22H53q25-6 32-18H65q24-10 28-30l4-13 4 13q4 20 28 30h-20q7 12 32 18h-29q12 15 45 22h-20v13h11v24h13l16-68 54 9 19 59h-20l-14-41-26-4-10 45h21v12H22Z"/>
+<path d="M223 78l45-8q-13 82 5 173h25v12H191v-12h26q17-96 6-165Z"/>
+<path d="M28 40q19 103 180 93Q73 147 28 74Z"/>
+<circle cx="178" cy="88" r="17" fill="#ffce8c"/>
+</g></svg>

@@ -1,0 +1,52 @@
+<p align="center">
+  <img src="docs/media/livsyn-skyline.svg" width="352" alt="LIVSYN 灵生 · 北京天际线">
+</p>
+
+<h1 align="center">CUA2RUA Harness: From Skydive to Skyline</h1>
+
+<p align="center">让智能体看着操作员眼前的界面，控制真实的机械臂。</p>
+<p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <a href="docs/media/cua2rua.mp4">观看演示</a> &nbsp;·&nbsp; <a href="docs/livsyndive.zh-CN.md">安装与配置</a></p>
+
+[![观看 75 秒演示。机械臂先将螺丝刀放入笔筒，再提起矿泉水瓶。](docs/media/demo.jpg)](docs/media/cua2rua.mp4)
+<p align="center"><sub>01 &nbsp; 放置螺丝刀 &nbsp; · &nbsp; 02 &nbsp; 抓取矿泉水瓶 &nbsp; · &nbsp; 75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">打开 MP4</a></sub></p>
+
+从高空俯冲而下，脚下的北京起初只有街巷的经纬。穿过云层，一座座楼宇才从天际线上显出轮廓。**从 Skydive 到 Skyline**，视线由远及近。回到工作台上，一句「把螺丝刀放好」，最终落在刀尖与筒口之间的几毫米。
+
+**CUA2RUA，简称 C2R**，连接了两类智能体。计算机使用智能体（Computer Use Agent，CUA）通过 LivsynDive 观察操作界面，选择并点击控件。机器人使用智能体（Robot Use Agent，RUA）执行对应的动作。新的相机画面再回到 CUA，成为下一次决策的依据。
+
+## 从一次点击到一次纠偏
+
+以松开夹爪前的最后一次调整为例。俯视画面能看出刀尖是否对准筒口，侧视画面能看出刀杆已经下降了多少。点击「下降」只说明指令已经发出。接下来该继续下降、向右微调，还是松开夹爪，要看两个视角里发生了什么。
+
+| 设计 | 对操作的影响 |
+| --- | --- |
+| **让 CUA 操作机器人界面** | 模型从「右移」「下降」「松开」等可见操作中做选择，具体运动由机器人端执行。GUI 将复杂控制收敛到一组明确的动作。 |
+| **缩短观察与决策之间的等待** | 每次操作后重新获取画面。反馈一到，模型就能根据新的位置修正下一步，减少沿用旧画面连续操作的风险。 |
+| **针对机器人做精确适配** | 找到按钮只是第一步。C2R 还要明确按钮对应哪个坐标系、每次移动多远，以及应从哪个视角判断动作是否到位。 |
+
+我们希望缩短从发现偏差到做出修正的时间。实际响应取决于模型推理、画面刷新和机器人执行。演示视频包含加速与慢放，不能用来推断实时响应频率。
+
+## 运行 LivsynDive
+
+本次开放的是 **LivsynDive macOS 客户端**，包括语音输入、本地语音合成、屏幕观察、桌面操作以及 Codex、Antigravity、DeepSeek 和 Claude 的模型适配。视频中的机器人控制台、硬件驱动和面向实机的 C2R 适配代码尚未包含在本次发布中。
+
+使用搭载 Apple 芯片的 Mac，系统需为 macOS 14 或更高版本，并安装 Xcode 命令行工具。请先阅读[安装脚本](install.command)。脚本会下载语音模型，准备 Python 环境，在登录钥匙串中创建本地签名证书并启动应用。
+
+```bash
+git clone https://github.com/LivsynRobotics/CUA2RUA-Harness.git
+cd CUA2RUA-Harness
+bash install.command
+```
+
+在悬浮窗里输入「打开计算器」，即可先试用本机启动器。使用在线模型需要自己的账号和符合当前客户端要求的网络配置。详见[模型接入、权限与常见问题](docs/livsyndive.zh-CN.md)。
+
+> [!IMPORTANT]
+> 开启看屏后，屏幕截图或提取的文字可能发送给所配置的模型服务。开启电脑操作后，应用会自动执行动作。请先在不含敏感信息的普通窗口中测试。点击停止按钮，或在应用聚焦时按 **Esc**，可以中断桌面会话。已发出的指令无法撤回，这也不能替代机器人的急停。
+
+## 下一步
+
+一座桥也要让人看得清来路。我们希望从机械臂的每一次移动，都能回溯到界面上的一次选择，以及促成这次选择的那一帧画面。我们计划陆续开放更多 C2R 代码，逐步公开控件与机器人动作之间的映射，以及动作执行后的反馈核验逻辑。
+
+## 许可与致谢
+
+源码采用 [MIT 许可证](LICENSE)，保留 Freefall 贡献者的版权声明。灵生品牌素材、演示视频和配乐不在源码许可范围内。配乐为 Yara Blok 的 [《Warm Rock》](https://www.bilibili.com/video/BV1Mq6mYsEce/)。第三方客户端及语音模型遵循各自的许可条款。
