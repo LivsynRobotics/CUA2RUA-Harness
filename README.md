@@ -15,6 +15,12 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
+[Skydive](https://openai.com/index/meet-skydive/) shows how people can guide an agent by voice as it works across apps. [Gemini Robotics 2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) explores how skills can transfer between robots with different bodies. For us, these two fields meet at the robot operator’s console. **If an agent can learn to use new software, could it also learn to operate different robots through the interfaces people already use?**
+
+That’s why we’re exploring a **general-purpose CUA2RUA framework** at Livsyn. We want advances in how agents interpret a scene, plan actions and correct mistakes to carry over from one robot to the next. Each arm may need its own definition of **Right**, but the same approach to judging whether a screwdriver lines up with its holder could work across many arms.
+
+Our first experiments used a real robot arm to put away a screwdriver and pick up a bottle. Here we share what we’ve learned, what we’ve built so far and the questions that remain open.
+
 https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
 <p align="center"><sub>75 s &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">Download original MP4</a></sub></p>

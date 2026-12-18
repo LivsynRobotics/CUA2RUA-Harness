@@ -7,6 +7,12 @@
 <p align="center">让智能体看着操作员眼前的界面，控制真实的机械臂。</p>
 <p align="center"><a href="README.md">English</a> &nbsp;·&nbsp; <a href="https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd">完整演示 · 75 秒</a> &nbsp;·&nbsp; <a href="docs/livsyndive.zh-CN.md">安装与配置</a></p>
 
+[Skydive](https://openai.com/index/meet-skydive/) 展示了人们如何用语音实时指导智能体操作不同的应用。[Gemini Robotics 2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) 则在探索如何让技能在不同形态的机器人之间迁移。在机器人控制台前，这两个方向有了交集。**既然智能体能学会使用各种软件，它能否也像操作员一样，通过电脑操控不同的机器人？**
+
+这正是我们在灵生探索**通用 CUA2RUA 框架**的出发点。我们希望智能体在理解画面、规划动作和纠错上的进步，能惠及不同的机器人。比如，换一台机械臂，「右移」对应的方向和距离可能需要重新设定，但判断螺丝刀是否对准筒口，或许可以沿用同一套方法。
+
+把螺丝刀放回筒里，拿起一瓶水。我们从这两项实机任务开始探索，想在这里和大家分享目前的发现和进展，以及仍待解决的问题。
+
 https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
 <p align="center"><sub>75 秒 &nbsp; · &nbsp; <a href="https://raw.githubusercontent.com/LivsynRobotics/CUA2RUA-Harness/main/docs/media/cua2rua.mp4">下载原画 MP4</a></sub></p>
