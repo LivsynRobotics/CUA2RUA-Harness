@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
 <p align="center"><sub>01 &nbsp; Place a screwdriver &nbsp; · &nbsp; 02 &nbsp; Pick up a bottle</sub></p>
 
-In a skydive, the city starts as a pattern of streets. As you descend, the skyline resolves into individual buildings. At the workbench, the same change of scale takes us from “put the screwdriver away” to the few millimetres between its tip and the rim of the holder.
+From high above, a whole city fits in a single glance. As we drift down beneath the canopy, the skyline unfolds into rooftops and windows, until a single pane of glass catches the evening sun. At the workbench, “put the screwdriver away” fits in a single breath. In the last few millimetres between the tip and the rim of the holder, there is still room for a second glance. Perhaps intelligence begins with that second glance. Even when we know where we are going, the world still has a say in how we get there.
 
 **CUA2RUA**, or **C2R**, connects a **Computer Use Agent (CUA)** to a **Robot Use Agent (RUA)**. LivsynDive is the desktop software behind the first half of that connection. The CUA reads the operator interface and selects a control. The RUA carries out the corresponding robot action. The next camera view tells the CUA what changed.
 
