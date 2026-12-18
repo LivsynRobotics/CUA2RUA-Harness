@@ -421,7 +421,7 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                    let (cx,cy)=LocalAction.matchOCR(spec.label, in:items) {
                     let action:Obj=["action":spec.action,"x":cx,"y":cy,"reason":"点击 "+spec.label]
                     let quiet=(obj["config"] as? Obj)?["quietActions"] as? Bool ?? true
-                    runLocalDesktop(action, quiet:quiet, ticket:ticket)
+                    runLocalDesktop(action, quiet:quiet, ticket:ticket, requireShotMatch:true)
                     return
                 }
                 if items.isEmpty && textOnly {
@@ -434,13 +434,32 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             launch(obj)
         }
     }
-    func runLocalDesktop(_ a:Obj, quiet:Bool, ticket:Int) {
-        let target=shotApp ?? lastApp
-        guard trusted(), let target, target.processIdentifier != getpid() else {
+    func runLocalDesktop(_ a:Obj, quiet:Bool, ticket:Int, requireShotMatch:Bool) {
+        let target:NSRunningApplication?
+        if requireShotMatch {
+            guard trusted(), let s=shotApp, s==lastApp, Date().timeIntervalSince(shotTime)<45,
+                  display.active, displayID==display.displayID, CGDisplayIsActive(displayID) != 0 else {
+                emit(["event":"error","local":true,"text":"窗口已切换、操作过期或缺少辅助功能权限，请重新发起"])
+                return
+            }
+            target=s
+        } else {
+            let front=NSWorkspace.shared.frontmostApplication
+            let candidate=(front?.processIdentifier==getpid() ? lastApp : front)
+            guard trusted(), let c=candidate, c.processIdentifier != getpid(),
+                  c==lastApp || front?.processIdentifier==c.processIdentifier,
+                  display.active, CGDisplayIsActive(display.displayID) != 0 else {
+                emit(["event":"error","local":true,"text":"窗口已切换、看屏未就绪或缺少辅助功能权限，请重新发起"])
+                return
+            }
+            target=c
+            displayID=display.displayID
+        }
+        guard let target, target.processIdentifier != getpid() else {
             emit(["event":"error","local":true,"text":"未检测到目标窗口或缺少辅助功能权限"])
             return
         }
-        let id=display.active ? display.displayID : CGMainDisplayID()
+        let id=displayID
         let isPointer=a["x"] != nil && a["y"] != nil
         var hide=false
         if isPointer, let x=a["x"] as? Int, let y=a["y"] as? Int {
@@ -454,7 +473,10 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         let delay=alreadyActive ? 0.01 : 0.08
         DispatchQueue.main.asyncAfter(deadline:.now()+delay) {
             let front=NSWorkspace.shared.frontmostApplication
-            let ok=ticket==self.serial && front?.processIdentifier != getpid() && front?.processIdentifier==target.processIdentifier && performDesktop(a,id)
+            let sameTarget = front?.processIdentifier != getpid()
+                && front?.processIdentifier == target.processIdentifier
+                && (!requireShotMatch || self.shotApp == self.lastApp)
+            let ok = ticket==self.serial && sameTarget && performDesktop(a,id)
             DispatchQueue.main.asyncAfter(deadline:.now()+0.06) {
                 self.window.orderFrontRegardless()
                 guard ticket==self.serial else{return}
@@ -477,11 +499,11 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                 if !result.1 || !quiet {emit(["event":"delta","text":result.0])}
                 emit(["event":"done","local":true,"success":result.1])
             }
-        } else if obj["control"] as? Bool==true, let text=obj["text"] as? String, let action=LocalAction.direct(text) {
+        } else if obj["control"] as? Bool==true, obj["screen"] as? Bool==true, let text=obj["text"] as? String, let action=LocalAction.direct(text) {
             serial+=1
             let ticket=serial
             let quiet=(obj["config"] as? Obj)?["quietActions"] as? Bool ?? true
-            runLocalDesktop(action, quiet:quiet, ticket:ticket)
+            runLocalDesktop(action, quiet:quiet, ticket:ticket, requireShotMatch:false)
         } else if obj["screen"] as? Bool==true {capture(obj)} else {launch(obj)}
     }
     func warmNarrator() {
