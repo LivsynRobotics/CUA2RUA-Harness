@@ -16,3 +16,7 @@ __pycache__/
 signing.sha1
 build/
 dist/
+
+# Windows build output
+windows/**/bin/
+windows/**/obj/

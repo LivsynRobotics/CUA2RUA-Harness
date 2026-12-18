@@ -41,9 +41,17 @@ The goal is to reduce the time between seeing an error and choosing a correction
 
 ## Run LivsynDive
 
+### Windows x64 · Preview
+
+[Download LivsynDive.exe](https://github.com/LivsynRobotics/CUA2RUA-Harness/releases/tag/windows-v0.1.0-preview) · [Setup and source](windows/README.md)
+
+The standalone Windows client supports chat, window observation and desktop actions using a compatible Chat Completions API. It uses Windows dictation and speech synthesis. Start with an empty Notepad window and keep per-step confirmation enabled.
+
+### macOS
+
 **Available today** · The macOS client includes voice input, local speech synthesis, screen observation, desktop actions and model adapters for Codex, Antigravity, DeepSeek and Claude. The robot console, hardware drivers and robot-specific C2R integration shown in the film are outside this release.
 
-### Install on Apple silicon
+#### Install on Apple silicon
 
 Use macOS 14 or later with the Xcode Command Line Tools installed. Review the [installer](install.command) before running it. It downloads speech models, prepares a Python environment, creates a local signing identity in your login keychain and launches the app.
 

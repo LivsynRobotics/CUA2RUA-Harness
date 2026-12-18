@@ -33,7 +33,15 @@ https://github.com/user-attachments/assets/6908f3c7-c92e-42c5-9541-b2abdafce9cd
 
 ## 运行 LivsynDive
 
-本次开放的是 **LivsynDive macOS 客户端**，包括语音输入、本地语音合成、屏幕观察、桌面操作以及 Codex、Antigravity、DeepSeek 和 Claude 的模型适配。视频中的机器人控制台、硬件驱动和面向实机的 C2R 适配代码尚未包含在本次发布中。
+### Windows x64 预览版
+
+[下载 Windows 免安装版](https://github.com/LivsynRobotics/CUA2RUA-Harness/releases/tag/windows-v0.1.0-preview) · [配置与使用说明](windows/README.md#中文说明)
+
+支持对话、窗口观察、桌面操作、Windows 听写和系统朗读。使用兼容 Chat Completions 的接口，默认每步操作前确认。建议先用空白记事本测试。
+
+### macOS
+
+**LivsynDive macOS 客户端**包括语音输入、本地语音合成、屏幕观察、桌面操作以及 Codex、Antigravity、DeepSeek 和 Claude 的模型适配。视频中的机器人控制台、硬件驱动和面向实机的 C2R 适配代码尚未包含在本次发布中。
 
 使用搭载 Apple 芯片的 Mac，系统需为 macOS 14 或更高版本，并安装 Xcode 命令行工具。请先阅读[安装脚本](install.command)。脚本会下载语音模型，准备 Python 环境，在登录钥匙串中创建本地签名证书并启动应用。
 
