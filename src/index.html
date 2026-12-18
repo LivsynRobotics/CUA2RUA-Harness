@@ -44,9 +44,10 @@
 <label title="成功时只打勾，正常问答和报错仍保留">省略操作播报<input id="quietActions" type="checkbox" checked></label>
 <h3>网络配置</h3>
 <div id="network"><strong id="netstate"></strong><p id="netinfo"></p><p id="channel"></p></div>
+<label>Clash 客户端<select id="clashClient"><option value="verge">Clash Verge</option><option value="neo">Clash Neo</option></select></label>
 <label>锁定的 Clash 节点<input id="node" placeholder="填写当前节点名称" maxlength="100" spellcheck="false"></label>
 <label>本机代理端口<input id="port" type="number" min="1" max="65535"></label>
-<p class="note">所有模型均检查 Clash 节点、端口和 TUN。Claude 仅走 hhdc，不自动换线。</p>
+<p class="note">所有模型均检查 Clash 节点和端口（Clash Verge 另需全局和 TUN）。Claude 仅走 hhdc，不自动换线。</p>
 <div class="row tools"><button id="clash">打开 Clash ↗</button><button id="cc">CC Switch ↗</button></div>
 <h3>系统权限<button id="selftest" hidden title="短暂读取麦克风、画面和访达的辅助功能接口，不保存、不上传">本机自检</button></h3><p class="note" id="diagnosis" role="status">点击未授权项，允许后自动刷新。录屏按系统提示重启生效。看屏时只向所选平台提供当前画面或文字坐标。</p>
 <div class="row tools"><button id="micro">麦克风 ↗</button><button id="record">屏幕录制 ↗</button><button id="ax">辅助功能 ↗</button></div>

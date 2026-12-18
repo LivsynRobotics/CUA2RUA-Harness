@@ -53,14 +53,48 @@ final class Mic {
     var engine:AVAudioEngine?
     var generation=0
     var deviceChange:NSObjectProtocol?
-    var pcm=[Float](), speech=0.0, silence=0.0, rate=48000.0, noise=0.002
+    var pcm=[Float](), streamBuf=[Float](), speech=0.0, rate=48000.0
     var auto=false
     var event:((Obj)->Void)?
     var submit:((Obj)->Void)?
+    func downsample16k(_ samples:[Float]) -> ([Float], Int) {
+        let src=Int(rate.rounded())
+        if src==16000 || samples.isEmpty {return (samples, 16000)}
+        if src>16000 && src%16000==0 {
+            let factor=src/16000
+            let n=samples.count/factor
+            var out=[Float](repeating:0,count:n)
+            let inv=1.0/Float(factor)
+            samples.withUnsafeBufferPointer { buf in
+                for i in 0..<n {
+                    var sum:Float=0
+                    let base=i*factor
+                    for j in 0..<factor {sum+=buf[base+j]}
+                    out[i]=sum*inv
+                }
+            }
+            return (out, 16000)
+        }
+        let ratio=Double(src)/16000.0
+        let n=max(1,Int(Double(samples.count)/ratio))
+        var out=[Float](repeating:0,count:n)
+        let last=samples.count-1
+        samples.withUnsafeBufferPointer { buf in
+            for i in 0..<n {
+                let pos=Double(i)*ratio
+                let idx=min(last,Int(pos))
+                let next=min(last,idx+1)
+                let frac=Float(pos-Double(idx))
+                out[i]=buf[idx]*(1-frac)+buf[next]*frac
+            }
+        }
+        return (out, 16000)
+    }
     func start(_ live:Bool) {
         stop()
         let ticket=generation
         auto=live
+        if live {submit?(["op":"reset_vad","id":ticket])}
         AVCaptureDevice.requestAccess(for:.audio) { ok in
             DispatchQueue.main.async { [self] in
                 guard ticket==generation else{return}
@@ -75,7 +109,7 @@ final class Mic {
                     guard let self,self.generation==ticket else{return}
                     self.stop();self.event?(["event":"voiceError","text":"输入设备已改变，请重新启动录音"])
                 }
-                node.installTap(onBus:0,bufferSize:2048,format:fmt) { buffer,_ in
+                node.installTap(onBus:0,bufferSize:1536,format:fmt) { buffer,_ in
                     guard let p=buffer.floatChannelData?[0] else{return}
                     let chunk=Array(UnsafeBufferPointer(start:p,count:Int(buffer.frameLength)))
                     DispatchQueue.main.async {
@@ -89,32 +123,38 @@ final class Mic {
     }
     func consume(_ chunk:[Float]) {
         guard !chunk.isEmpty else{return}
-        let dt=Double(chunk.count)/rate
         let rms=sqrt(Double(chunk.reduce(Float(0)){$0+$1*$1})/Double(chunk.count))
-        pcm+=chunk
-        if rms>max(0.006,min(0.035,noise*3.3)) {speech+=dt; silence=0}
-        else {silence+=dt; if speech<0.12 {noise=noise*0.91+0.09*rms}}
-        event?(["event":"level","value":min(1,rms*15)])
-        if auto && speech<0.12 && pcm.count>Int(rate*0.45) {
-            pcm.removeFirst(pcm.count-Int(rate*0.4))
-            if silence>0.27 {speech=0}
+        event?(["event":"level","value":min(1,rms*28)])
+        if auto {
+            let (s16,_)=downsample16k(chunk)
+            streamBuf+=s16
+            while streamBuf.count>=512 {
+                let frame=Array(streamBuf.prefix(512))
+                streamBuf.removeFirst(512)
+                let bytes=frame.withUnsafeBytes {Data($0)}
+                submit?(["op":"feed","audio":bytes.base64EncodedString(),"id":generation])
+            }
+        } else {
+            pcm+=chunk
+            speech+=Double(chunk.count)/rate
+            if pcm.count>Int(rate*27) {finish()}
         }
-        if (auto && silence>0.64 && speech>=0.12) || pcm.count>Int(rate*27) {finish()}
     }
     func finish() {
-        let bytes=pcm.withUnsafeBytes {Data($0)}
-        let valid=speech>=0.055 && Double(pcm.count)>rate*0.25
+        let valid=speech>=0.15 && Double(pcm.count)>rate*0.15
+        let (samples,outRate)=downsample16k(pcm)
+        let bytes=samples.withUnsafeBytes {Data($0)}
         stop()
         if !valid {event?(["event":"transcript","text":""]);return}
         event?(["event":"decoding"])
-        submit?(["rate":rate,"audio":bytes.base64EncodedString(),"id":generation])
+        submit?(["rate":outRate,"audio":bytes.base64EncodedString(),"id":generation])
     }
     func stop() {
         generation+=1
         if let deviceChange {NotificationCenter.default.removeObserver(deviceChange);self.deviceChange=nil}
         engine?.inputNode.removeTap(onBus:0)
         engine?.stop();engine=nil
-        pcm=[];speech=0;silence=0
+        pcm=[];streamBuf=[];speech=0
     }
 }
 
@@ -139,7 +179,7 @@ func performDesktop(_ a:Obj,_ id:CGDirectDisplayID)->Bool {
                     e?.keyboardSetUnicodeString(stringLength:codes.count,unicodeString:codes)
                     e?.post(tap:.cghidEventTap)
                 }
-                usleep(2600)
+                usleep(800)
             }
         }
         return true
@@ -167,7 +207,8 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
     let mic=Mic(), display=LiveDisplay()
     var player:AVAudioPlayer?, narrator:Worker?
     var audioID=0, pieces=[String](), ready=[Data]()
-    var synthesizing=false
+    var synthesizing=false, speechComplete=true
+    var routeBusy=false, routeOp=""
     var testing=false
     var compact=false, changing=false, stayLarge=false
     var smallFrame=NSRect.zero,largeFrame=NSRect.zero
@@ -243,6 +284,11 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         web.loadFileURL(resources.appendingPathComponent("index.html"),allowingReadAccessTo:resources)
         resize(true)
         window.orderFrontRegardless()
+        DispatchQueue.main.async {
+            self.warmRoute(prewarm:true)
+            self.warmVoice()
+            self.warmNarrator()
+        }
     }
     func foldIfNeeded() {
         if !compact && !changing && !stayLarge {resize(true)}
@@ -308,30 +354,45 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                 if (e["event"] as? String)=="exit" {
                     self.voice=nil;self.mic.stop()
                     self.emit(["event":"voiceError","text":"本地 SenseVoice 启动失败，请检查语音组件"])
+                } else if (e["event"] as? String)=="transcript", e["auto"] as? Bool==true {
+                    guard e["id"] as? Int == self.mic.generation else{return}
+                    let text=(e["text"] as? String ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
+                    if !text.isEmpty {
+                        self.mic.stop()
+                        self.emit(["event":"transcript","text":text])
+                    }
                 } else if e["id"] as? Int == self.mic.generation || e["id"]==nil {self.emit(e)}
             }
             voice=w;w.send(["op":"warm"])
         } catch {mic.stop();emit(["event":"voiceError","text":"未找到语音组件，请运行安装脚本"])}
     }
     func transcribe(_ obj:Obj) {warmVoice();voice?.send(obj)}
-    func launch(_ obj:Obj) {
-        request?.stop()
+    func warmRoute(prewarm:Bool=false) {
+        guard request==nil else{return}
         let w=Worker()
-        var finished=false
         do {
             try w.start("route") { [weak self] event in
                 guard let self,let kind=event["event"] as? String else{return}
                 if kind=="exit" {
-                    if !finished {self.emit(["event":"error","text":"本地转发进程意外退出"])}
-                    self.request=nil
+                    if self.routeBusy {self.emit(["event":"error","text":"本地转发进程意外退出"])}
+                    self.request=nil;self.routeBusy=false
                     return
                 }
-                if kind=="route" && obj["op"] as? String=="check" {finished=true}
-                if kind=="done" || kind=="error" {finished=true;self.pending=event["action"] as? Obj}
+                if kind=="route" && self.routeOp=="check" {self.routeBusy=false}
+                if kind=="done" || kind=="error" {self.routeBusy=false;self.pending=event["action"] as? Obj}
                 self.emit(event)
             }
-            request=w;w.send(obj)
+            request=w
+            if prewarm {w.send(["op":"warm"])}
         } catch {emit(["event":"error","text":"无法启动本机 Python"])}
+    }
+    func launch(_ obj:Obj) {
+        if routeBusy {request?.stop();request=nil;routeBusy=false}
+        warmRoute()
+        guard let w=request else{return}
+        routeBusy=true
+        routeOp=obj["op"] as? String ?? ""
+        w.send(obj)
     }
     func capture(_ data:Obj) {
         serial+=1
@@ -351,22 +412,60 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             var obj=data
             let model=(obj["config"] as? Obj)?["model"] as? String ?? ""
             let textOnly=model.hasPrefix("deepseek-")
-            let anchors=model.hasPrefix("claude-") && obj["control"] as? Bool==true
-            if textOnly || anchors {
+            let wantClick=(obj["control"] as? Bool==true) && (LocalAction.clickTarget(obj["text"] as? String ?? "") != nil)
+            let anchors=(model.hasPrefix("claude-") || model.hasPrefix("Qwen")) && obj["control"] as? Bool==true
+            if textOnly || anchors || wantClick {
                 let items = await Task.detached { screenText(shot) }.value
                 guard ticket==serial else{return}
+                if wantClick, let spec=LocalAction.clickTarget(obj["text"] as? String ?? ""),
+                   let (cx,cy)=LocalAction.matchOCR(spec.label, in:items) {
+                    let action:Obj=["action":spec.action,"x":cx,"y":cy,"reason":"点击 "+spec.label]
+                    let quiet=(obj["config"] as? Obj)?["quietActions"] as? Bool ?? true
+                    runLocalDesktop(action, quiet:quiet, ticket:ticket)
+                    return
+                }
                 if items.isEmpty && textOnly {
                     emit(["event":"error","local":true,"text":"未识别到屏幕文字。看图片请切换到视觉模型"])
                     return
                 }
-                if !items.isEmpty {obj["screenText"]=items}
+                if !items.isEmpty {obj["screenText"]=Array(items.prefix(60))}
             }
             if !textOnly {obj["shot"]=shot}
             launch(obj)
         }
     }
+    func runLocalDesktop(_ a:Obj, quiet:Bool, ticket:Int) {
+        let target=shotApp ?? lastApp
+        guard trusted(), let target, target.processIdentifier != getpid() else {
+            emit(["event":"error","local":true,"text":"未检测到目标窗口或缺少辅助功能权限"])
+            return
+        }
+        let id=display.active ? display.displayID : CGMainDisplayID()
+        let isPointer=a["x"] != nil && a["y"] != nil
+        var hide=false
+        if isPointer, let x=a["x"] as? Int, let y=a["y"] as? Int {
+            let b=CGDisplayBounds(id)
+            let p=NSPoint(x:b.minX+b.width*CGFloat(x)/1000,y:CGDisplayBounds(CGMainDisplayID()).height-b.minY-b.height*CGFloat(y)/1000)
+            hide=window.frame.insetBy(dx:-3,dy:-3).contains(p)
+        }
+        if hide {window.orderOut(nil)} else {window.resignKey()}
+        let alreadyActive=target.isActive
+        if !alreadyActive {target.activate(options:[])}
+        let delay=alreadyActive ? 0.01 : 0.08
+        DispatchQueue.main.asyncAfter(deadline:.now()+delay) {
+            let front=NSWorkspace.shared.frontmostApplication
+            let ok=ticket==self.serial && front?.processIdentifier != getpid() && front?.processIdentifier==target.processIdentifier && performDesktop(a,id)
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.06) {
+                self.window.orderFrontRegardless()
+                guard ticket==self.serial else{return}
+                if !ok || !quiet {self.emit(["event":"delta","text":ok ? "已完成" : "未能执行操作，请检查目标窗口"])}
+                self.emit(["event":"done","local":true,"success":ok])
+            }
+        }
+    }
     func respond(_ obj:Obj) {
-        request?.stop();request=nil;pending=nil
+        if routeBusy {request?.stop();request=nil;routeBusy=false}
+        pending=nil
         if let text=obj["text"] as? String, let name=Launcher.target(text),let url=Launcher.resolve(name) {
             serial+=1
             let ticket=serial
@@ -378,33 +477,41 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                 if !result.1 || !quiet {emit(["event":"delta","text":result.0])}
                 emit(["event":"done","local":true,"success":result.1])
             }
+        } else if obj["control"] as? Bool==true, let text=obj["text"] as? String, let action=LocalAction.direct(text) {
+            serial+=1
+            let ticket=serial
+            let quiet=(obj["config"] as? Obj)?["quietActions"] as? Bool ?? true
+            runLocalDesktop(action, quiet:quiet, ticket:ticket)
         } else if obj["screen"] as? Bool==true {capture(obj)} else {launch(obj)}
+    }
+    func warmNarrator() {
+        guard narrator==nil else{return}
+        let w=Worker()
+        do {
+            try w.start("voice") { [weak self] e in
+                guard let self else{return}
+                guard (e["event"] as? String)=="wav",let raw=e["data"] as? String,let data=Data(base64Encoded:raw) else {
+                    self.narrator?.stop();self.narrator=nil;self.stopAudio()
+                    self.emit(["event":"voiceError","text":"MeloTTS 未能合成语音，可关闭朗读后继续"])
+                    return
+                }
+                guard e["id"] as? Int==self.audioID else{return}
+                self.synthesizing=false
+                self.ready.append(data);self.advanceAudio()
+            }
+            narrator=w;w.send(["op":"warm_tts"])
+        } catch {emit(["event":"voiceError","text":"无法启动 MeloTTS"])}
     }
     func stopAudio() {
         audioID+=1
         player?.stop();player=nil
-        if synthesizing {narrator?.stop();narrator=nil}
-        pieces=[];ready=[];synthesizing=false
+        pieces=[];ready=[];synthesizing=false;speechComplete=true
     }
-    func speech(_ text:String) {
-        stopAudio()
-        if narrator==nil {
-            let w=Worker()
-            do {
-                try w.start("voice") { [weak self] e in
-                    guard let self else{return}
-                    guard (e["event"] as? String)=="wav",let raw=e["data"] as? String,let data=Data(base64Encoded:raw) else {
-                        self.narrator?.stop();self.narrator=nil;self.stopAudio()
-                        self.emit(["event":"voiceError","text":"MeloTTS 未能合成语音，可关闭朗读后继续"])
-                        return
-                    }
-                    guard e["id"] as? Int==self.audioID else{return}
-                    self.synthesizing=false
-                    self.ready.append(data);self.advanceAudio()
-                }
-                narrator=w
-            } catch {emit(["event":"voiceError","text":"无法启动 MeloTTS"]);return}
-        }
+    func speech(_ text:String, append:Bool=false, end:Bool=true) {
+        if !append {stopAudio()}
+        speechComplete=end
+        warmNarrator()
+        guard narrator != nil else{return}
         var part=""
         for ch in text {
             part.append(ch)
@@ -425,7 +532,7 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         if ready.isEmpty && !synthesizing && !pieces.isEmpty {
             synthesizing=true
             narrator?.send(["op":"speak","text":pieces.removeFirst(),"id":audioID])
-        } else if player==nil && !synthesizing && pieces.isEmpty {emit(["event":"spoken"])}
+        } else if player==nil && !synthesizing && pieces.isEmpty && speechComplete {emit(["event":"spoken"])}
     }
     func audioPlayerDidFinishPlaying(_ current:AVAudioPlayer,successfully flag:Bool) {
         if player===current {player=nil;advanceAudio()}
@@ -452,10 +559,15 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                 }
             } else {display.stop()}
         case "cancel":
-            serial+=1;pending=nil;request?.stop();request=nil;mic.stop();stopAudio()
+            serial+=1;pending=nil;mic.stop();stopAudio()
+            if routeBusy {request?.stop();request=nil;routeBusy=false;warmRoute(prewarm:true)}
         case "listen":mic.start(obj["live"] as? Bool==true);warmVoice()
         case "finish":mic.finish()
-        case "speak":if let text=obj["text"] as? String {speech(text)}
+        case "speak":
+            let text=obj["text"] as? String ?? ""
+            let append=obj["append"] as? Bool ?? false
+            let end=obj["end"] as? Bool ?? true
+            speech(text,append:append,end:end)
         case "mute":stopAudio()
         case "dragRects":
             guard let rects=obj["rects"] as? [[Double]] else{return}
@@ -488,10 +600,10 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             }
             if hide {window.orderOut(nil)} else {window.resignKey()}
             if target?.isActive != true {target?.activate(options:[])}
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.32) {
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.10) {
                 let front=NSWorkspace.shared.frontmostApplication
                 let ok=ticket==self.serial && front?.processIdentifier != getpid() && front?.processIdentifier==target?.processIdentifier && performDesktop(a,self.displayID)
-                DispatchQueue.main.asyncAfter(deadline:.now()+0.45) {
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {
                     self.window.orderFrontRegardless()
                     if ticket==self.serial {self.emit(["event":"acted","ok":ok])}
                 }
@@ -499,7 +611,7 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         case "open":
             web.evaluateJavaScript("document.querySelector('dialog').close()")
             resize(true)
-            let paths=["clash":"/Applications/Clash Verge.app","switch":"/Applications/CC Switch.app"]
+            let paths=["clash":"/Applications/Clash Verge.app","clash-neo":"/Applications/Clash-Neo.app","switch":"/Applications/CC Switch.app"]
             let key=obj["key"] as? String ?? ""
             if let path=paths[key] {NSWorkspace.shared.open(URL(fileURLWithPath:path))}
             if ["Microphone","ScreenCapture","Accessibility"].contains(key) {

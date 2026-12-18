@@ -69,6 +69,28 @@ class Tests(unittest.TestCase):
             self.assertEqual((info['active'],info['mixed']),('sample',7890))
             self.assertEqual(route.DEFAULT['node'],'')
 
+    def test_clash_neo_rule_mode(self):
+        info={}
+        def fake_clash(path,client='verge'):
+            self.assertEqual(client,'neo')
+            if path=='/configs':
+                return {'mixed-port':7897,'mode':'rule','tun':{'enable':False,'auto-route':True,'device':''}}
+            if path=='/proxies':
+                return {'proxies':{
+                    'GLOBAL':{'type':'Selector','now':'DIRECT'},
+                    '🤖AI服务':{'type':'Selector','now':'Proxy'},
+                    'Proxy':{'type':'Selector','now':'[V2] US'},
+                    '[V2] US':{'type':'Nexo','alive':True,'dialer-proxy':''},
+                }}
+            return {'type':'Nexo','alive':True,'dialer-proxy':''}
+        with patch.object(route,'clash',side_effect=fake_clash), \
+             patch.object(route.request,'getproxies_macosx_sysconf',return_value={'http':'http://127.0.0.1:7897','https':'http://127.0.0.1:7897'}):
+            route.network({'clash':'neo','node':'[V2] US','port':7897},info)
+            self.assertEqual(info['active'],'[V2] US')
+            self.assertEqual(info['routing'],'系统代理')
+            self.assertFalse(info['global'])
+            self.assertFalse(info['tun'])
+
     def test_gateway(self):
         self.assertEqual(route.gateway('claude-opus-5-5'),'local-test')
         with self.assertRaises(route.Blocked): route.gateway('other')
@@ -166,5 +188,27 @@ class Tests(unittest.TestCase):
             self.assertEqual(emit.call_args.kwargs['event'],'error')
             gateway.assert_not_called()
             agent.assert_not_called()
+
+    def test_openai_payload_and_stream(self):
+        req=dict(text='点一下按钮',history=[dict(role='user',text='前文')],shot='aW1n',control=True)
+        body=route.openai_payload(req,'Qwen4-Max')
+        self.assertEqual(body['model'],'Qwen4-Max')
+        self.assertEqual(body['messages'][0]['role'],'system')
+        self.assertEqual(body['messages'][-1]['content'][0]['type'],'image_url')
+        self.assertEqual(body['tools'][0]['function']['name'],'desktop')
+        events=[]
+        chunks=[
+            b'data: {"choices":[{"delta":{"reasoning_content":"think","content":""}}]}\n',
+            b'data: {"choices":[{"delta":{"content":"123"}}]}\n',
+            b'data: [DONE]\n',
+        ]
+        with patch.object(route.socket,'getaddrinfo',return_value=[(socket.AF_INET,socket.SOCK_STREAM,6,'',('203.0.113.1',443))]), \
+             patch.object(route.http,'HTTPSConnection') as conn, \
+             patch.object(route,'emit',side_effect=lambda **kw:events.append(kw)):
+            resp=conn.return_value.getresponse.return_value
+            resp.status=200
+            resp.__iter__.return_value=chunks
+            route.openai_stream(body,route.parse.urlparse('https://api.example.com'),'sk-test')
+        self.assertEqual(events,[dict(event='delta',text='123'),dict(event='done',action=None)])
 
 if __name__=='__main__':unittest.main()

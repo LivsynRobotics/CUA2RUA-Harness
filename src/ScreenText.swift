@@ -6,7 +6,8 @@ func screenText(_ jpeg:String) -> [[String:Any]] {
     guard let data=Data(base64Encoded:jpeg) else{return []}
     let request=VNRecognizeTextRequest()
     request.recognitionLanguages=["zh-Hans","zh-Hant","en-US"]
-    request.recognitionLevel = .accurate
+    request.recognitionLevel = .fast
+    request.minimumTextHeight=0.012
     request.usesLanguageCorrection=false
     do {try VNImageRequestHandler(data:data,options:[:]).perform([request])}
     catch {return []}

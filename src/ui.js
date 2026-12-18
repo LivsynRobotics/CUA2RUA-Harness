@@ -27,15 +27,17 @@ const catalog={
   'deepseek-flash':['DeepSeek','Flash','DeepSeek · Flash'],
   'deepseek-v4-pro':['DeepSeek','V4 Pro','DeepSeek · V4 Pro'],
   'claude-opus-5-5':['Claude','Opus 5.5','Claude · Opus 5.5'],
-  'claude-sonnet-5-5':['Claude','Sonnet 5.5','Claude · Sonnet 5.5']
+  'claude-sonnet-5-5':['Claude','Sonnet 5.5','Claude · Sonnet 5.5'],
+  'Qwen4-Max':['Qwen','Qwen4 Max','Qwen · 4 Max'],
+  'Qwen3.8-Flash':['Qwen','Qwen3.8 Flash（极速）','Qwen · 3.8 Flash']
 }
-const channels={Codex:'Codex CLI · CC Switch 127.0.0.1:15721',Antigravity:'Antigravity CLI · Google 账户',DeepSeek:'DeepSeek Harness · 登录账户',Claude:'CC Switch · Claude Desktop → hhdc'}
+const channels={Codex:'Codex CLI · CC Switch 127.0.0.1:15721',Antigravity:'Antigravity CLI · Google 账户',DeepSeek:'DeepSeek Harness · 登录账户',Claude:'CC Switch · Claude Desktop → hhdc',Qwen:'OpenAI 兼容 API（本机 openai-api.json）'}
 const modelList=Object.keys(channels).map(name=>{
   const options=Object.entries(catalog).filter(([,v])=>v[0]===name).map(([id,v])=>'<option value="'+id+'">'+v[1]+'</option>').join('')
   return '<optgroup label="'+name+'">'+options+'</optgroup>'
 }).join('')
 $('quick').innerHTML=$('models').innerHTML=modelList
-let config={quietActions:true,node:'',port:7897,model:'gpt-6.3-astra'}
+let config={quietActions:true,clash:'verge',node:'',port:7897,model:'gpt-6.3-astra'}
 const sessions=new Map()
 function provider(){return catalog[config.model][0]}
 function modelHint(){
@@ -62,7 +64,7 @@ $('models').onchange=modelHint
 let state='idle',live=true,loop=false,sound=true,screenOn=false,control=false,volume=0
 let steps=0,watching=false,previousLike=null,lastText=""
 let trail=[],userBubble=null
-let raw="",history=[],answer=null,query='',suggestion='',timer,permission=''
+let raw="",history=[],answer=null,query='',suggestion='',timer,permission='',spokenOffset=0
 const box=$('prompt'),log=$('log')
 function render(){
   const idle=state==='idle'
@@ -141,7 +143,7 @@ function update(){
 function send(text,follow=false){
   if(!text.trim())return
   alertText('')
-  raw=""
+  raw="";spokenOffset=0
   if(!follow){
     query=text;steps=0;previousLike=null;trail=[]
     userBubble=add('user',text);lastText=text
@@ -245,7 +247,18 @@ window.receive=e=>{
       if(!answer.textContent)break
       if(state!=='reply')setState('reply')
       $('snippet').textContent=answer.textContent
-      log.scrollTop=log.scrollHeight;break
+      log.scrollTop=log.scrollHeight
+      if(sound&&!control&&!answer.textContent.includes('```')){
+        const rest=answer.textContent.slice(spokenOffset)
+        const m=rest.match(/^([\s\S]{6,}?[。！？!?\n]|[\s\S]{24,}?[，,])/)
+        if(m){
+          const first=spokenOffset===0
+          spokenOffset+=m[1].length
+          const clean=m[1].replace(/[*#\x60]/g,'').trim()
+          if(clean)call('speak',{text:clean,append:!first,end:false})
+        }
+      }
+      break
     }
     case 'done':{
       if(!answer||!['waiting','reply'].includes(state))break
@@ -278,7 +291,12 @@ window.receive=e=>{
       finishTurn(completed?text:output)
       if(sound&&!completed&&!recap){
         setState('talk')
-        call('speak',{text:text.replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g,'代码见对话。').replace(/[*#\x60]/g,'')})
+        if(spokenOffset>0){
+          const tail=text.slice(spokenOffset).replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g,'代码见对话。').replace(/[*#\x60]/g,'')
+          call('speak',{text:tail,append:true,end:true})
+        }else{
+          call('speak',{text:text.replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g,'代码见对话。').replace(/[*#\x60]/g,'')})
+        }
       }else resume()
       break
     }
@@ -311,6 +329,7 @@ function settings(){
   permissionTimer=setInterval(()=>call('permissions'),2000)
   if(!$('selftest').disabled)$('diagnosis').textContent=permissionGuide
   $('quietActions').checked=config.quietActions
+  $('clashClient').value=config.clash||'verge'
   $('models').value=config.model;modelHint();$('node').value=config.node;$('port').value=config.port
   call('permissions');call('hold',{on:true});call('size',{small:false});$('panel').showModal();check()
 }
@@ -370,14 +389,21 @@ $('selftest').onclick=()=>{
   $('diagnosis').textContent='正在本机检查收音、看屏和辅助功能…'
   call('testPermissions')
 }
+$('clashClient').onchange=()=>{
+  if(!config.node)$('node').value=''
+  $('route').classList.remove('ok')
+  $('netstate').textContent='正在检测…'
+  call('check',{config:{...config,clash:$('clashClient').value||'verge'}})
+}
 $('test').onclick=check
 $('save').onclick=()=>{
-  const node=$('node').value.trim(),port=Number($('port').value)
+  const clash=$('clashClient').value||'verge',node=$('node').value.trim(),port=Number($('port').value)
   if(!node||!Number.isInteger(port)||port<1||port>65535){$('netstate').textContent='请输入节点和有效端口';return}
-  config={...config,node,port,quietActions:$('quietActions').checked}
+  config={...config,clash,node,port,quietActions:$('quietActions').checked}
   choose($('models').value)
 }
-for(const [id,key] of Object.entries({cc:'switch',clash:'clash'}))$(id).onclick=()=>call('open',{key})
+$('cc').onclick=()=>call('open',{key:'switch'})
+$('clash').onclick=()=>call('open',{key:$('clashClient').value==='neo'?'clash-neo':'clash'})
 for(const [id,key] of Object.entries({micro:'Microphone',ax:'Accessibility',record:'ScreenCapture'}))$(id).onclick=()=>call('authorize',{key})
 // Report draggable backgrounds, never the route button, editing controls or settings.
 const header=document.querySelector('header')

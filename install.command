@@ -52,6 +52,11 @@ fetch_model(){
 }
 echo "[2/4] 检查语音模型，首次下载约 315 MiB"
 fetch_model asr asr-models sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17 7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e model.int8.onnx
+if [[ ! -f "$root/asr/silero_vad.onnx" ]]; then
+    echo "正在下载 silero_vad.onnx"
+    download "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx" "silero_vad.onnx" "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+    mv "$tmp/silero_vad.onnx" "$root/asr/silero_vad.onnx"
+fi
 fetch_model tts tts-models vits-melo-tts-zh_en e58351ed7149f290a54534538badd4077cdbe6fddc964b24d0bee870415d1514 model.onnx
 echo "[3/4] 本机编译并签名"
 bash ./build.sh
