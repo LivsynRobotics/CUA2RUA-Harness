@@ -182,8 +182,14 @@ enum Launcher {
 
 enum LocalAction {
     static func direct(_ text:String) -> Obj? {
-        let s=text.precomposedStringWithCompatibilityMapping
-            .trimmingCharacters(in:.whitespacesAndNewlines.union(CharacterSet(charactersIn:"。！？!?.，,")))
+        let raw=text.precomposedStringWithCompatibilityMapping.trimmingCharacters(in:.whitespacesAndNewlines)
+        if let re=try? NSRegularExpression(pattern:"^(?:灵生[，, ]*)?(?:麻烦你?|请你?|帮我|给我)?(?:输入|打字|填入|写上)[：: ]+(.+)$"),
+           let m=re.firstMatch(in:raw,range:NSRange(raw.startIndex...,in:raw)),
+           let r=Range(m.range(at:1),in:raw) {
+            let val=String(raw[r]).trimmingCharacters(in:.whitespaces)
+            if !val.isEmpty && val.count<=200 {return ["action":"type","text":val,"reason":"输入文字"]}
+        }
+        let s=raw.trimmingCharacters(in:CharacterSet(charactersIn:"。！？!?.，,"))
         let lower=s.lowercased()
         if lower.range(of:"^(?:灵生[，, ]*)?(?:麻烦你?|请你?|帮我|给我)?(?:向下|往下)(?:滚动|滚|滑|滑动|翻页|翻)(?:一下|一页|一点)?$",options:.regularExpression) != nil {
             return ["action":"scrollDown","x":500,"y":500,"reason":"向下滚动"]
@@ -200,12 +206,6 @@ enum LocalAction {
         ]
         let stripped=lower.replacingOccurrences(of:" ",with:"")
         if let k=keyMap[stripped] {return ["action":"key","text":k,"reason":"按键 "+k]}
-        if let re=try? NSRegularExpression(pattern:"^(?:灵生[，, ]*)?(?:麻烦你?|请你?|帮我|给我)?(?:输入|打字|填入|写上)[：: ]+(.+)$"),
-           let m=re.firstMatch(in:s,range:NSRange(s.startIndex...,in:s)),
-           let r=Range(m.range(at:1),in:s) {
-            let val=String(s[r]).trimmingCharacters(in:.whitespaces)
-            if !val.isEmpty && val.count<=200 {return ["action":"type","text":val,"reason":"输入文字"]}
-        }
         return nil
     }
     static func clickTarget(_ text:String) -> (action:String, label:String)? {
@@ -221,12 +221,7 @@ enum LocalAction {
     static func matchOCR(_ label:String, in items:[[String:Any]]) -> (Int,Int)? {
         let key=label.lowercased().replacingOccurrences(of:" ",with:"")
         let exact=items.filter { ($0["text"] as? String ?? "").lowercased().replacingOccurrences(of:" ",with:"")==key }
-        let hits:[[String:Any]]
-        if exact.count==1 {hits=exact}
-        else if exact.isEmpty && key.count>=2 {
-            hits=items.filter { ($0["text"] as? String ?? "").lowercased().replacingOccurrences(of:" ",with:"").contains(key) }
-        } else {return nil}
-        guard hits.count==1, let x=hits[0]["x"] as? Int, let y=hits[0]["y"] as? Int else{return nil}
+        guard exact.count==1, let x=exact[0]["x"] as? Int, let y=exact[0]["y"] as? Int else{return nil}
         return (x,y)
     }
 }

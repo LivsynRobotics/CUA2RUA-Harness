@@ -210,5 +210,27 @@ class Tests(unittest.TestCase):
             resp.__iter__.return_value=chunks
             route.openai_stream(body,route.parse.urlparse('https://api.example.com'),'sk-test')
         self.assertEqual(events,[dict(event='delta',text='123'),dict(event='done',action=None)])
+        # Verify /v1 path normalization (no duplicate /v1/v1)
+        self.assertEqual(route.openai_chat_path(route.parse.urlparse('https://api.example.com')),'/v1/chat/completions')
+        self.assertEqual(route.openai_chat_path(route.parse.urlparse('https://api.example.com/v1')),'/v1/chat/completions')
+        self.assertEqual(route.openai_chat_path(route.parse.urlparse('https://api.example.com/v1/')),'/v1/chat/completions')
+        self.assertEqual(route.openai_chat_path(route.parse.urlparse('https://api.example.com/v1/chat/completions')),'/v1/chat/completions')
+        # Truncated stream with partial tool call must raise Blocked, not emit done
+        route._OPENAI_POOL.clear()
+        truncated=[b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"desktop","arguments":"{\\"action\\":\\"click\\",\\"x\\":1,\\"y\\":2,\\"reason\\":\\"ok\\"}"}}]}}]}\n']
+        with patch.object(route.socket,'getaddrinfo',return_value=[(socket.AF_INET,socket.SOCK_STREAM,6,'',('203.0.113.1',443))]), \
+             patch.object(route.http,'HTTPSConnection') as conn:
+            resp=conn.return_value.getresponse.return_value
+            resp.status=200
+            resp.__iter__.return_value=truncated
+            with self.assertRaisesRegex(route.Blocked,'提前结束'):
+                route.openai_stream(body,route.parse.urlparse('https://api.example.com/v1'),'sk-test')
+        # Qwen API must still run network() check
+        with patch.object(route,'network',side_effect=route.Blocked('未锁定节点')), \
+             patch.object(route,'openai_stream') as oai, \
+             patch.object(route,'emit') as emit:
+            route.main(dict(op='send',config=dict(model='Qwen4-Max'),text='hi'))
+            self.assertEqual(emit.call_args.kwargs['event'],'error')
+            oai.assert_not_called()
 
 if __name__=='__main__':unittest.main()

@@ -453,8 +453,16 @@ def _openai_conn(parsed):
     _OPENAI_POOL[key] = conn
     return conn, key
 
+def openai_chat_path(parsed):
+    base_path = parsed.path.rstrip('/')
+    if base_path.endswith('/chat/completions'):
+        return base_path
+    if base_path.endswith('/v1'):
+        return base_path + '/chat/completions'
+    return base_path + '/v1/chat/completions'
+
 def openai_stream(data, parsed, api_key):
-    path = (parsed.path.rstrip('/') + '/v1/chat/completions')
+    path = openai_chat_path(parsed)
     payload_bytes = json.dumps(data, ensure_ascii=False).encode()
     headers = {
         'Authorization': 'Bearer ' + api_key,
@@ -525,12 +533,12 @@ def openai_stream(data, parsed, api_key):
     except Exception:
         _OPENAI_POOL.pop(key, None)
         raise
+    require(saw_done, '自定义 API 数据流提前结束')
     action = None
     if tool_name is not None:
         require('tools' in data and tool_name == 'desktop', '操作建议无效')
         _, action = parse_answer(tool_args, True)
         require(action is not None, '操作建议无效')
-    require(saw_done or action is not None, '自定义 API 数据流提前结束')
     emit(event='done', action=action)
 
 def main(req):
@@ -545,6 +553,7 @@ def main(req):
                 pass
             return
         cfg={**DEFAULT,**req.get('config',{})}
+        network(cfg,info)
         model=cfg['model']
         info['model']=model
         if model in OPENAI_MODELS:
@@ -552,7 +561,6 @@ def main(req):
             emit(event='route',ok=True,**info)
             if req['op']=='send': openai_stream(openai_payload(req,OPENAI_MODELS[model]),parsed,api_key)
             return
-        network(cfg,info)
         if model in MODELS:
             token=gateway(model)
             emit(event='route',ok=True,**info)
