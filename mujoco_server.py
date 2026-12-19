@@ -45,6 +45,7 @@ STATIC_FILES = {
     "/teleop.html": ("teleop.html", "text/html; charset=utf-8"),
     "/teleop.css": ("teleop.css", "text/css; charset=utf-8"),
     "/teleop.js": ("teleop.js", "text/javascript; charset=utf-8"),
+    "/livsyn-logo.png": ("livsyn-logo.png", "image/png"),
     "/classic": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
