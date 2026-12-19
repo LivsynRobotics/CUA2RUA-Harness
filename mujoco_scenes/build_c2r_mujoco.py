@@ -782,7 +782,7 @@ def build_scene_xml(meta: dict) -> str:
         ]
         for m in sculta_meshes:
             mesh_lines.append(
-                f'    <mesh name="{m}" file="../assets/meshes/{m}.obj"/>'
+                f'    <mesh name="{m}" file="../../assets/meshes/{m}.obj"/>'
             )
 
     xml = f"""<mujoco model="c2r_{meta['id']}">

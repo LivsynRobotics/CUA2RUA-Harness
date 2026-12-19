@@ -16,14 +16,14 @@
              rgb1="0.22 0.25 0.31" rgb2="0.27 0.31 0.38" markrgb="0.38 0.44 0.54" width="512" height="512"/>
     <material name="c2r_floor_mat" texture="c2r_floor_tex" texuniform="true" texrepeat="1.2 1.2"
               reflectance="0.14" shininess="0.35" specular="0.20"/>
-    <mesh name="sg_bit" file="../assets/meshes/sg_bit.obj"/>
-    <mesh name="sg_clutch" file="../assets/meshes/sg_clutch.obj"/>
-    <mesh name="sg_body" file="../assets/meshes/sg_body.obj"/>
-    <mesh name="sg_grip" file="../assets/meshes/sg_grip.obj"/>
-    <mesh name="sg_trigger" file="../assets/meshes/sg_trigger.obj"/>
-    <mesh name="sg_tail" file="../assets/meshes/sg_tail.obj"/>
-    <mesh name="tc_cup_body" file="../assets/meshes/tc_cup_body.obj"/>
-    <mesh name="tc_cup_rim" file="../assets/meshes/tc_cup_rim.obj"/>
+    <mesh name="sg_bit" file="../../assets/meshes/sg_bit.obj"/>
+    <mesh name="sg_clutch" file="../../assets/meshes/sg_clutch.obj"/>
+    <mesh name="sg_body" file="../../assets/meshes/sg_body.obj"/>
+    <mesh name="sg_grip" file="../../assets/meshes/sg_grip.obj"/>
+    <mesh name="sg_trigger" file="../../assets/meshes/sg_trigger.obj"/>
+    <mesh name="sg_tail" file="../../assets/meshes/sg_tail.obj"/>
+    <mesh name="tc_cup_body" file="../../assets/meshes/tc_cup_body.obj"/>
+    <mesh name="tc_cup_rim" file="../../assets/meshes/tc_cup_rim.obj"/>
     <material name="c2r_table_surface" rgba="0.2039 0.2549 0.3216 1.000" specular="0.12" shininess="0.18"/>
     <material name="c2r_white" rgba="0.8667 0.8941 0.9255 1.000" specular="0.22" shininess="0.35"/>
     <material name="c2r_black" rgba="0.0941 0.1373 0.1804 1.000" specular="0.30" shininess="0.40"/>
