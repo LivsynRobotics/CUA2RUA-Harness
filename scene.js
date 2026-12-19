@@ -307,28 +307,70 @@ function makeScene(host) {
   }
   platform(group(env[2], 1.6, 0, -0.8), jade)
   platform(group(env[2], 1.6, 0, 0.8), orange)
-  for (let n of [3]) {
-    const p = env[n]
-    for (let x of [3.28]) {
-      box(p, white, 1.97, 1.14, 0.97, x, 0.57, -2.74)
-      for (let y of [0.31, 0.85]) {
-        box(p, ice, 1.89, 0.48, 0.1, x, y, -2.23)
-        box(p, steel, 0.7, 0.055, 0.1, x, y, -2.15)
-      }
-    }
-    box(p, white, 1.29, 0.91, 0.62, 3.28, 1.6, -2.72)
-    cross(p, 0.61, 3.28, 1.6, -2.39)
-    for (let i = 0; i < 3; i++) {
-      cyl(p, ice, 0.17, 0.53, 2.59 + i * 0.49, 1.41, -2.73)
-      cyl(p, i === 2 ? purple : jade, 0.18, 0.12, 2.59 + i * 0.49, 1.72, -2.73)
-    }
+  // Put storage clear of the elbow sweep, with separate slots for each vial.
+  const cabinet = group(env[3], 4.5, 0, -2.56); cabinet.scale.x=.8
+  box(cabinet, white, 1.72, 1.12, 0.9, 0, 0.56, 0)
+  for (const y of [0.29, 0.82]) {
+    box(cabinet, ice, 1.64, 0.46, 0.055, 0, y, 0.469)
+    box(cabinet, steel, 0.52, 0.069, 0.08, 0, y, 0.533)
   }
+  box(cabinet, white, 0.81, 0.75, 0.52, 0.37, 1.498, 0)
+  cross(cabinet, 0.44, 0.37, 1.5, 0.27)
+  for (let i = 0; i < 2; i++) {
+    const x = -0.641 + i * 0.345
+    cyl(cabinet, ice, 0.142, 0.45, x, 1.35, 0)
+    cyl(cabinet, i ? purple : jade, 0.15, 0.096, x, 1.612, 0)
+  }
+  // A tapered scrub sleeve with a stitched seam, elastic gather and knit cuff.
   const glove = group(env[3])
-  cyl(glove, jade, 0.36, 2.06, 1.78, 0.62, 0, 0.29).rotation.z = Math.PI / 2
-  cyl(glove, white, 0.315, 0.23, 0.81, 0.62, 0).rotation.z = Math.PI / 2
-  orb(glove, ice, 0.41, 0.62, 0, 0.51, 0.19, 0.43)
-  for (let i = 0; i < 4; i++) orb(glove, ice, -0.11, 0.67, i * 0.19 - 0.29, 0.36, 0.11, 0.092)
-  orb(glove, ice, 0.32, 0.74, 0.38, 0.29, 0.14, 0.12).rotation.y = 0.88
+  const folds = [
+    [0.284, 0.76],
+    [0.293, 0.85],
+    [0.329, 0.88],
+    [0.317, 0.93],
+    [0.354, 0.985],
+    [0.32, 1.04],
+    [0.35, 1.09],
+    [0.339, 1.15],
+    [0.37, 1.24],
+    [0.345, 1.36],
+    [0.39, 1.52],
+    [0.376, 1.75],
+    [0.41, 2.2],
+    [0.44, 2.6],
+    [0.43, 2.77],
+    [0.45, 3.1],
+    [0.48, 3.85],
+    [0.49, 4.9],
+    [0.52, 6.5],
+  ]
+  const sleeve = mesh(
+    glove,
+    new T.LatheGeometry(
+      folds.map((pair) => new T.Vector2(...pair)),
+      48,
+    ),
+    mat(0x157a77, 0.02, 0.71),
+    0,
+    0.605,
+    0,
+  )
+  sleeve.rotation.z = -Math.PI / 2
+  cyl(glove, white, 0.286, 0.19, 0.73, 0.604, 0).rotation.z = Math.PI / 2
+  for (let i = 0; i < 7; i++)
+    cyl(glove, ice, 0.29, 0.009, 0.655 + i * 0.025, 0.604, 0).rotation.z = Math.PI / 2
+  const nitrile = mat(0x72badb, 0.015, 0.53)
+  orb(glove, nitrile, 0.329, 0.6, 0, 0.489, 0.199, 0.377)
+  for (let i = 0; i < 4; i++) {
+    const finger = group(glove, 0.09, 0.656, i * 0.178 - 0.27)
+    finger.rotation.y = (i - 1.5) * 0.058
+    const length = [0.56, 0.68, 0.75, 0.654][i]
+    orb(finger, nitrile, -0.13, 0.038, 0, 0.229, 0.103, 0.096)
+    orb(finger, nitrile, -length * 0.57, 0.061, 0, length * 0.329, 0.091, 0.084).rotation.z = -0.069
+    orb(finger, nitrile, -length * 0.863, 0.099, 0, length * 0.178, 0.079, 0.078).rotation.z = -0.24
+  }
+  orb(glove, nitrile, 0.35, 0.698, 0.291, 0.274, 0.146, 0.151).rotation.y = 0.81
+  orb(glove, nitrile, 0.168, 0.815, 0.443, 0.21, 0.107, 0.102).rotation.y = 0.4
   const surfaces = [0x2a3641, 0x37495a, 0x353b41, 0x415862, 0x353953]
   // Joint-to-joint links. Endpoints are specified in the parent frame.
   const V = (x, y, z) => new T.Vector3(x, y, z)
@@ -502,10 +544,11 @@ function makeScene(host) {
       head.rotation.y = Math.atan2(s.x + 0.52, 4.34 + s.z)
       head.rotation.x = Math.atan2(4.56 - h + 1.1, 4.48 + s.z) * 0.78
       rightArm(V(s.x, h, s.z))
-      const standby = s.gate ? V(-2.62, 3.42, -0.42) : V(-2.61, 1.65, -0.19)
+      const raised = s.signal ?? Number(!!s.gate)
+      const standby = V(-2.61, 1.65, -0.19).lerp(V(-2.62, 3.42, -0.42), raised)
       leftArm(standby)
       rest.root.position.copy(standby)
-      rest.root.rotation.z = s.gate ? 2.8 : -0.14
+      rest.root.rotation.z = -0.14 + 2.94 * raised
     }
     if (body === 3) {
       beam.position.z = s.z
@@ -706,7 +749,8 @@ function makeScene(host) {
     docks[task].position.set(s.gx, 0, s.gz)
     item.position.set(held ? x : s.px, held ? y : s.py, held ? z : s.pz)
     item.rotation.z = s.tilt
-    glove.position.set(s.gx + (s.gate === 'hand' || s.answer || s.py === 0.8 ? 0 : 1.23), -0.012, s.gz)
+    const offered = s.offer ?? Number(s.gate === 'hand' || !!s.answer || s.py === 0.8)
+    glove.position.set(s.gx + 1.23 * (1 - offered), -0.006 - 0.08 * (1 - offered), s.gz)
     const [mx, mz] = target(s)
     mark.visible = !s.done
     mark.position.set(mx, 0.016, mz)

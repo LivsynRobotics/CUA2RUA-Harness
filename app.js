@@ -301,7 +301,7 @@ async function perform(a, id, source) {
   steps++
   if (['open', 'close'].includes(a)) s.digits = null
   const falling = a === 'open' && before.held
-  const duration = falling ? 510 : 215
+  const duration = s.gate ? 610 : falling ? 510 : 215
   let msg =
     source +
     ' · ' +
@@ -318,6 +318,10 @@ async function perform(a, id, source) {
       let u = Math.min(1, (t - start) / duration),
         frame = { ...s }
       for (let k of ['x', 'y', 'z']) frame[k] = before[k] + (s[k] - before[k]) * u * u * (3 - 2 * u)
+      if (s.gate && !before.gate) {
+        frame.signal = u * u * (3 - 2 * u)
+        if (s.gate === 'hand') frame.offer = frame.signal
+      }
       if (falling) {
         const u2 = Math.min(1, u * 1.37)
         frame.py = before.y + (s.py - before.y) * u2 * u2
