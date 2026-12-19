@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>C2R MuJoCo</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="teleop.css" />
+  </head>
+  <body>
+    <div class="workspace">
+      <!-- Left: 6 Clean Camera Views (2 x 3) -->
+      <section class="cam-grid-6" id="cam-grid">
+        <article class="cam-card" data-cam-card="front">
+          <header class="card-head">
+            <span class="cam-title"><i class="dot"></i>前视</span>
+            <div class="head-actions">
+              <button class="chip-btn" data-depth="front">深度</button>
+              <button class="icon-btn" data-expand="front">⛶</button>
+            </div>
+          </header>
+          <div class="cam-body"><img id="cam-front" alt="前视" draggable="false" /></div>
+        </article>
+
+        <article class="cam-card" data-cam-card="top">
+          <header class="card-head">
+            <span class="cam-title"><i class="dot"></i>俯视</span>
+            <div class="head-actions">
+              <button class="chip-btn" data-depth="top">深度</button>
+              <button class="icon-btn" data-expand="top">⛶</button>
+            </div>
+          </header>
+          <div class="cam-body"><img id="cam-top" alt="俯视" draggable="false" /></div>
+        </article>
+
+        <article class="cam-card" data-cam-card="left">
+          <header class="card-head">
+            <span class="cam-title"><i class="dot"></i>左视</span>
+            <div class="head-actions">
+              <button class="chip-btn" data-depth="left">深度</button>
+              <button class="icon-btn" data-expand="left">⛶</button>
+            </div>
+          </header>
+          <div class="cam-body"><img id="cam-left" alt="左视" draggable="false" /></div>
+        </article>
+
+        <article class="cam-card" data-cam-card="oblique_r">
+          <header class="card-head">
+            <span class="cam-title"><i class="dot"></i>右前斜视</span>
+            <div class="head-actions">
+              <button class="chip-btn" data-depth="oblique_r">深度</button>
+              <button class="icon-btn" data-expand="oblique_r">⛶</button>
+            </div>
+          </header>
+          <div class="cam-body"><img id="cam-oblique_r" alt="右前斜视" draggable="false" /></div>
+        </article>
+
+        <article class="cam-card" data-cam-card="oblique_l">
+          <header class="card-head">
+            <span class="cam-title"><i class="dot"></i>左前斜视</span>
+            <div class="head-actions">
+              <button class="chip-btn" data-depth="oblique_l">深度</button>
+              <button class="icon-btn" data-expand="oblique_l">⛶</button>
+            </div>
+          </header>
+          <div class="cam-body"><img id="cam-oblique_l" alt="左前斜视" draggable="false" /></div>
+        </article>
+
+        <article class="cam-card" data-cam-card="free">
+          <header class="card-head">
+            <span class="cam-title"><i class="dot dot-blue"></i>自由视角</span>
+            <div class="head-actions">
+              <button class="chip-btn" data-depth="free">深度</button>
+              <button class="icon-btn" data-expand="free">⛶</button>
+            </div>
+          </header>
+          <div class="cam-body interactive" id="free-stage">
+            <img id="cam-free" alt="自由视角" draggable="false" />
+          </div>
+        </article>
+      </section>
+
+      <!-- Right: Teleop Control Panel -->
+      <aside class="right-col">
+        <section class="brand-card">
+          <div class="brand-pill">
+            <img src="livsyn-logo.png" alt="LIVSYN 灵生" draggable="false" />
+          </div>
+        </section>
+
+        <section class="ctrl-card">
+          <header class="ctrl-head">
+            <select id="scene-select" aria-label="场景"></select>
+            <button class="chip-btn" id="btn-reset">重置</button>
+          </header>
+        </section>
+
+        <section class="ctrl-card">
+          <header class="ctrl-head">
+            <b>夹爪</b>
+            <span class="accent" id="grip-state">闭合</span>
+          </header>
+          <div class="btn-grid-2">
+            <button class="tactile" data-act="open">张开 (Q)</button>
+            <button class="tactile" data-act="close">闭合 (W)</button>
+          </div>
+        </section>
+
+        <section class="ctrl-card arm-card">
+          <header class="ctrl-head">
+            <b>机械臂</b>
+            <button class="step-badge" id="step-toggle">平移 20mm · 旋转 3°</button>
+          </header>
+          <div class="arm-grid">
+            <button class="tactile big" data-act="forward">↑ 前进</button>
+            <button class="tactile big" data-act="backward">↓ 后退</button>
+            <button class="tactile big" data-act="left">← 左移</button>
+            <button class="tactile big" data-act="right">→ 右移</button>
+            <button class="tactile big" data-act="up">↑ 上升</button>
+            <button class="tactile big" data-act="down">↓ 下降</button>
+            <button class="tactile big" data-act="roll-">↺ 滚转 −</button>
+            <button class="tactile big" data-act="roll+">↻ 滚转 +</button>
+            <button class="tactile big" data-act="pitch-">↺ 俯仰 −</button>
+            <button class="tactile big" data-act="pitch+">↻ 俯仰 +</button>
+            <button class="tactile big" data-act="yaw-">↺ 偏航 −</button>
+            <button class="tactile big" data-act="yaw+">↻ 偏航 +</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <script src="teleop.js"></script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+# Vertical Inline Industrial Electric Screwdriver (直柄工业电动螺丝枪 / 无手枪柄)
+# Units: metres (1:1 MuJoCo scale), Z-up, bit tip at z0 = 0.0 pointing straight DOWN (-Z).
+# Grip diameter = 36 mm (designed to be cleanly clamped by Franka Panda parallel gripper).
+
+# 1. Steel hex bit tip + slender shaft + quick-release hex collet (z = 0.000 .. 0.102)
+_tip = cone(0.0014, 0.0038, 0.012, segs=12, z0=0.0)
+_shaft = cyl(0.0038, 0.078, segs=6, z0=0.010)
+_collet = cyl(0.0085, 0.018, segs=6, z0=0.086)
+bit = _tip | add(_shaft) | add(_collet)
+  | mat("steel_bit", color=(0.76, 0.80, 0.86), metallic=0.92, roughness=0.22)
+
+# 2. Keyless chuck nose + knurled torque clutch collar (z = 0.102 .. 0.136)
+_chuck = cone(0.011, 0.0175, 0.018, segs=32, z0=0.102)
+_clutch = cyl(0.0185, 0.018, segs=24, z0=0.118)
+clutch = _chuck | add(_clutch)
+  | mat("clutch_black", color=(0.12, 0.15, 0.20), metallic=0.35, roughness=0.42)
+
+# 3. Industrial orange motor barrel housing + top end cap (z = 0.134 .. 0.214)
+_barrel = cyl(0.0175, 0.072, segs=36, z0=0.134)
+_top_cap = cone(0.0175, 0.0125, 0.010, segs=36, z0=0.204)
+body = _barrel | add(_top_cap)
+  | mat("driver_orange", color=(0.95, 0.42, 0.05), metallic=0.12, roughness=0.38)
+
+# 4. Rubberized ergonomic grip sleeve (z = 0.146 .. 0.186, exact Panda fingertip clamp zone)
+grip = cyl(0.0182, 0.040, segs=36, z0=0.146)
+  | mat("rubber_grip", color=(0.14, 0.17, 0.22), metallic=0.05, roughness=0.78)
+
+# 5. Start trigger switch + rear cable strain-relief collar (z = 0.158..0.176 & 0.212..0.226)
+_trig = box(0.008, 0.009, 0.020, at=(0.018, 0, 0.166)) | bevel(vertical, 0.002, segs=2)
+trigger = _trig
+  | mat("trigger_red", color=(0.88, 0.22, 0.16), metallic=0.1, roughness=0.4)
+
+_strain = cone(0.008, 0.0045, 0.016, segs=24, z0=0.212)
+tail = _strain
+  | mat("tail_dark", color=(0.10, 0.12, 0.16), metallic=0.15, roughness=0.60)
