@@ -7,6 +7,7 @@ export class Feedback {
     this.reset()
   }
   reset() {
+    this.finalWrist = null
     this.peak = 0
     this.bin = null
     this.accepted = false
@@ -98,6 +99,13 @@ export class Feedback {
         return dist <= 0.025 && Math.abs(z - 0.12) <= 0.015
       case 9:
         return dist <= 0.03 && z <= 0.03
+      case 10:
+      case 11:
+        return s.aligned()
+      case 12:
+        return dist < 0.035 && z > 0.03 && z <= 0.06
+      case 13:
+        return dist < 0.014 && z > 0.018 && z <= 0.062
       default:
         return false
     }
@@ -105,7 +113,9 @@ export class Feedback {
   apply(payload) {
     const s = this.sim
     const releasing = payload.action === 'open' && s.held
-    const ok = releasing && this.releaseOK()
+    let ok = releasing && this.releaseOK()
+    if (payload.action !== 'set_step')
+      this.finalWrist = releasing && s.scenes[s.task].pose ? s.wrist() : null
     const held = s.held
     const start = s.position(s.hand)
     s.action(payload)
@@ -125,6 +135,13 @@ export class Feedback {
             Math.max(0, Math.round((s.position(s.item)[2] - 0.062) * 1000)) +
             ' mm',
         )
+    }
+    if (releasing && s.task >= 12) {
+      const [x, y, z] = s.position(s.item)
+      ok =
+        ok &&
+        Math.hypot(x - 0.46, y + 0.21) < (s.task === 12 ? 0.042 : 0.021) &&
+        Math.abs(z - (s.task === 12 ? 0.037 : 0.024)) < 0.012
     }
     if (releasing) {
       this.actions.replaceChildren()

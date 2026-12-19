@@ -5,140 +5,190 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>C2R MuJoCo</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="teleop.css" />
+    <link rel="stylesheet" href="teleop.css?v=4" />
   </head>
   <body>
     <div id="boot" role="status">
       <div>
-        <img class="brand" src="sim/livsyn.png" alt="Livsyn 灵生" />
+        <img class="brand" src="sim/livsyn.png?v=4" alt="Livsyn 灵生" />
         <h1>C2R · MuJoCo</h1>
-        <p id="activity">加载仿真引擎和 10 个场景…</p>
+        <p id="activity">加载仿真引擎和 14 个场景…</p>
         <a href="" hidden>重新加载</a>　<a href="./classic.html">经典版</a>
       </div>
     </div>
     <div class="workspace" inert>
       <!-- Left: 6 Clean Camera Views (2 x 3) -->
-      <section class="cam-grid-6" id="cam-grid">
-        <article class="cam-card" data-cam-card="front">
-          <header class="card-head">
-            <span class="cam-title"><i class="dot"></i>前视</span>
-            <div class="head-actions">
-              <button class="chip-btn" data-depth="front">深度</button>
-              <button
-                class="icon-btn"
-                aria-label="切换大图"
-                data-expand="front"
+      <main>
+        <section class="cam-grid-6" id="cam-grid">
+          <article class="cam-card" data-cam-card="front">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>前视</span>
+              <div class="head-actions">
+                <button class="chip-btn" data-depth="front">深度</button>
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="front"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-front" aria-label="前视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="top">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>俯视</span>
+              <div class="head-actions">
+                <button class="chip-btn" data-depth="top">深度</button>
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="top"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-top" aria-label="俯视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="left">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>左视</span>
+              <div class="head-actions">
+                <button class="chip-btn" data-depth="left">深度</button>
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="left"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-left" aria-label="左视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="oblique_r">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>右前斜视</span>
+              <div class="head-actions">
+                <button class="chip-btn" data-depth="oblique_r">深度</button>
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="oblique_r"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-oblique_r" aria-label="右前斜视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="oblique_l">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>左前斜视</span>
+              <div class="head-actions">
+                <button class="chip-btn" data-depth="oblique_l">深度</button>
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="oblique_l"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-oblique_l" aria-label="左前斜视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="free">
+            <header class="card-head">
+              <span class="cam-title"
+                ><i class="dot dot-blue"></i>自由视角</span
               >
-                ⛶
-              </button>
+              <div class="head-actions">
+                <button class="chip-btn" data-depth="free">深度</button>
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="free"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div
+              class="cam-body interactive"
+              id="free-stage"
+              title="拖动旋转 · 滚轮缩放 · 右键拖动平移 · 双击复位"
+            >
+              <canvas id="cam-free" aria-label="自由视角"></canvas>
             </div>
-          </header>
-          <div class="cam-body">
-            <canvas id="cam-front" aria-label="前视"></canvas>
-          </div>
-        </article>
+          </article>
+        </section>
 
-        <article class="cam-card" data-cam-card="top">
-          <header class="card-head">
-            <span class="cam-title"><i class="dot"></i>俯视</span>
-            <div class="head-actions">
-              <button class="chip-btn" data-depth="top">深度</button>
-              <button class="icon-btn" aria-label="切换大图" data-expand="top">
-                ⛶
-              </button>
-            </div>
-          </header>
-          <div class="cam-body">
-            <canvas id="cam-top" aria-label="俯视"></canvas>
+        <section class="dock">
+          <div class="divebar">
+            <strong><i class="dot dot-blue"></i> LivsynDive</strong>
+            <button class="chip-btn" id="setup">配置 API</button>
+            <span id="provider">本页未连接</span
+            ><button class="chip-btn" id="history">记录</button>
           </div>
-        </article>
-
-        <article class="cam-card" data-cam-card="left">
-          <header class="card-head">
-            <span class="cam-title"><i class="dot"></i>左视</span>
-            <div class="head-actions">
-              <button class="chip-btn" data-depth="left">深度</button>
-              <button class="icon-btn" aria-label="切换大图" data-expand="left">
-                ⛶
-              </button>
-            </div>
-          </header>
-          <div class="cam-body">
-            <canvas id="cam-left" aria-label="左视"></canvas>
-          </div>
-        </article>
-
-        <article class="cam-card" data-cam-card="oblique_r">
-          <header class="card-head">
-            <span class="cam-title"><i class="dot"></i>右前斜视</span>
-            <div class="head-actions">
-              <button class="chip-btn" data-depth="oblique_r">深度</button>
-              <button
-                class="icon-btn"
-                aria-label="切换大图"
-                data-expand="oblique_r"
-              >
-                ⛶
-              </button>
-            </div>
-          </header>
-          <div class="cam-body">
-            <canvas id="cam-oblique_r" aria-label="右前斜视"></canvas>
-          </div>
-        </article>
-
-        <article class="cam-card" data-cam-card="oblique_l">
-          <header class="card-head">
-            <span class="cam-title"><i class="dot"></i>左前斜视</span>
-            <div class="head-actions">
-              <button class="chip-btn" data-depth="oblique_l">深度</button>
-              <button
-                class="icon-btn"
-                aria-label="切换大图"
-                data-expand="oblique_l"
-              >
-                ⛶
-              </button>
-            </div>
-          </header>
-          <div class="cam-body">
-            <canvas id="cam-oblique_l" aria-label="左前斜视"></canvas>
-          </div>
-        </article>
-
-        <article class="cam-card" data-cam-card="free">
-          <header class="card-head">
-            <span class="cam-title"><i class="dot dot-blue"></i>自由视角</span>
-            <div class="head-actions">
-              <button class="chip-btn" data-depth="free">深度</button>
-              <button class="icon-btn" aria-label="切换大图" data-expand="free">
-                ⛶
-              </button>
-            </div>
-          </header>
-          <div
-            class="cam-body interactive"
-            id="free-stage"
-            title="拖动旋转 · 滚轮缩放 · 右键拖动平移 · 双击复位"
-          >
-            <canvas id="cam-free" aria-label="自由视角"></canvas>
-          </div>
-        </article>
-      </section>
-
-      <!-- Right: Teleop Control Panel -->
+          <div id="messages" role="log"></div>
+          <form id="chat">
+            <select aria-label="对话模式" id="mode">
+              <option value="ask">问答</option>
+              <option value="act">操作</option>
+              <option value="run">连续操作</option>
+            </select>
+            <input
+              id="query"
+              placeholder="询问当前场景，或切换到操作模式"
+              maxlength="1000"
+              required
+              autocomplete="off"
+            />
+            <button id="submit" class="primary">发送</button
+            ><button type="button" id="stop" hidden>停止</button>
+          </form>
+        </section>
+      </main>
       <aside class="right-col">
-        <div class="identity">
-          <img class="brand" src="sim/livsyn.png" alt="Livsyn 灵生" /><strong
-            >C2R · MuJoCo</strong
-          ><a href="./classic.html">LivsynDive ↗</a>
-        </div>
+        <section class="brand-card">
+          <div class="brand-pill">
+            <img src="sim/livsyn.png?v=4" alt="LIVSYN 灵生" draggable="false" />
+          </div>
+        </section>
         <section class="ctrl-card">
+          <div class="suites">
+            <button data-suite="0">C2R <small>10</small></button
+            ><button data-suite="10">RoboDojo <small>2</small></button
+            ><button data-suite="12">LIBERO <small>2</small></button>
+          </div>
           <header class="ctrl-head">
             <select id="scene-select" aria-label="场景"></select>
             <button class="chip-btn" id="btn-reset">重置</button>
           </header>
+          <div id="bench" hidden>
+            <a id="source" target="_blank" rel="noopener noreferrer"></a
+            ><button class="chip-btn" id="demo">重置并演示 ▷</button>
+          </div>
           <p id="goal"></p>
+          <div id="angles"></div>
           <output id="pose" aria-live="polite"></output>
           <output id="feedback" aria-live="polite"></output>
           <div id="operator"></div>
@@ -180,7 +230,65 @@
         </section>
       </aside>
     </div>
+    <dialog id="config">
+      <form id="settings" autocomplete="off">
+        <div class="divebar">
+          <h2>LivsynDive</h2>
+          <button class="chip-btn" id="cancel" type="button">关闭</button>
+        </div>
+        <label
+          >模型通道<select id="route">
+            <option value="api">自定义 API · OpenAI 兼容</option>
+            <option value="router">OpenRouter</option>
+          </select></label
+        >
+        <div id="api-fields">
+          <label
+            >Base URL<input
+              required
+              type="url"
+              id="base"
+              value="https://api.openai.com/v1"
+          /></label>
+          <label
+            >模型 ID<input
+              id="model-id"
+              required
+              placeholder="输入服务商提供的模型名称"
+          /></label>
+          <label
+            >API Key<input
+              type="password"
+              id="token"
+              autocomplete="new-password"
+              required
+              placeholder="仅保留在当前页面内存中"
+          /></label>
+          <p>
+            使用支持浏览器跨域请求的 Chat Completions
+            接口。请核对域名，使用限额密钥。刷新页面后需重新填写。
+          </p>
+        </div>
+        <label class="check"
+          ><input
+            type="checkbox"
+            id="visual"
+          />随请求附上仿真画面（需视觉模型）</label
+        >
+        <p id="notice"></p>
+        <p>
+          发送时，所选模型会收到指令、近期对话和仿真状态。连续操作最多请求 8
+          次，可能产生费用。按 Esc 或手动操作可接管。
+        </p>
+        <output id="config-error" role="alert"></output>
+        <div class="divebar">
+          <button type="button" class="chip-btn" id="forget">断开并清空</button
+          ><a href="./classic.html">经典版 ↗</a
+          ><button class="primary">使用此配置</button>
+        </div>
+      </form>
+    </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js"></script>
+    <script type="module" src="./teleop.js?v=4"></script>
   </body>
 </html>

@@ -1,6 +1,8 @@
-import { Feedback } from './sim/feedback.js'
-import { init } from './sim/engine.js'
-import { View } from './sim/view.js'
+import { connect } from './sim/dive-web.js?v=4'
+let dive
+import { Feedback } from './sim/feedback.js?v=4'
+import { init } from './sim/engine.js?v=4'
+import { View } from './sim/view.js?v=4'
 const $ = (s) => document.querySelector(s)
 const all = (s) => document.querySelectorAll(s)
 
@@ -30,6 +32,33 @@ function applyStatus(st) {
     }
   }
   if (sel) sel.value = String(st.task)
+  const meta = st.scenes[st.task]
+  all('[data-suite]').forEach((b) =>
+    b.classList.toggle(
+      'active',
+      Number(b.dataset.suite) === (st.task < 10 ? 0 : st.task < 12 ? 10 : 12),
+    ),
+  )
+  $('#bench').hidden = !meta.source
+  if (meta.source) {
+    $('#source').textContent = meta.group + ' 改编 · 原任务 ↗'
+    $('#source').href = meta.source
+  }
+  const wrist = (feedback.finalWrist || st.wrist()).map(Math.round)
+  $('#angles').replaceChildren()
+  if (meta.pose) {
+    const labels = ['滚转', '俯仰', '偏航']
+    labels.forEach((label, i) => {
+      const el = document.createElement('span')
+      el.textContent =
+        label + ' ' + wrist[i + 3] + '° / ' + meta.pose[i + 3] + '°'
+      el.classList.toggle(
+        'match',
+        Math.abs(wrist[i + 3] - meta.pose[i + 3]) <= 1,
+      )
+      $('#angles').appendChild(el)
+    })
+  }
   const gLabel = st.gripperMode === 'open' ? '张开' : '闭合'
   $('#grip-state').textContent = st.held
     ? '持有' + st.scenes[st.task].item
@@ -44,6 +73,17 @@ function applyStatus(st) {
         ' / ',
       ) +
       ' mm'
+  if (meta.pose && st.held && !st.blocked)
+    pose.textContent = st.aligned()
+      ? '位置与姿态对齐，可以松手'
+      : '腕部还需移动 XYZ  ' +
+        meta.pose
+          .slice(0, 3)
+          .map((t, i) => t - wrist[i])
+          .join(' / ') +
+        ' mm'
+  if (meta.pose && feedback.finalWrist)
+    pose.textContent = '松手时 XYZ  ' + wrist.slice(0, 3).join(' / ') + ' mm'
   $('#step-toggle').textContent =
     `平移 ${Math.round(st.stepMm)}mm · 旋转 ${Math.round(st.rotDeg)}°`
 }
@@ -57,13 +97,24 @@ function error(e) {
     '仿真加载失败，请检查网络或使用支持 WebGL 2 的新版浏览器。'
   $('#boot a').hidden = false
 }
-function sendAction(payload) {
+function sendAction(payload, auto = false) {
+  if (!auto) dive?.stop()
+  if (payload.action === 'set_step')
+    stepIdx = stepOptions.indexOf(payload.stepMm)
+  if (['reset', 'load_task'].includes(payload.action)) dive?.clear()
   if (!ready) return
   try {
     const old = sim.task
     feedback.apply(payload)
-    if (['load_task', 'reset'].includes(payload.action))
+    if (['load_task', 'reset'].includes(payload.action)) {
+      view.freeHome =
+        sim.task < 10
+          ? null
+          : sim.task < 12
+            ? [0.39, -0.16, 0.22, 0.56, 68, -24]
+            : [0.38, -0.16, 0.09, 0.55, 74, -37]
       view.move({ home: true })
+    }
     if (old !== sim.task) view.setModel(sim.m)
     applyStatus(sim)
     if (payload.action !== 'set_step') {
@@ -148,6 +199,11 @@ all('[data-expand]').forEach((btn) => {
   })
 })
 
+all('[data-suite]').forEach(
+  (b) =>
+    (b.onclick = () =>
+      sendAction({ action: 'load_task', task: Number(b.dataset.suite) })),
+)
 $('#scene-select').addEventListener('change', (e) => {
   sendAction({ action: 'load_task', task: Number(e.target.value) })
   e.target.blur()
@@ -170,6 +226,8 @@ const keyMap = {
 }
 window.addEventListener('keydown', (e) => {
   if (!ready || e.metaKey || e.altKey || e.ctrlKey) return
+  if ($('#config').open || e.isComposing) return
+  if (e.key === 'Escape') dive.stop()
   if (e.key === 'Escape' && expandedCam)
     $('[data-expand="' + expandedCam + '"]').click()
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName))
@@ -192,6 +250,7 @@ try {
   view.sync(sim.d)
   applyStatus(sim)
   refreshAll()
+  dive = connect(sim, feedback, (p) => sendAction(p, true))
   ready = true
   $('.workspace').inert = false
   $('#boot').hidden = true

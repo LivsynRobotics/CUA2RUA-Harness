@@ -13,7 +13,7 @@ async function unpack(name) {
 export async function init() {
   const [mj, raw] = await Promise.all([
     unpack('engine').then((wasmBinary) => load({ wasmBinary })),
-    unpack('models'),
+    unpack('models-v4'),
   ])
   let start = 4 + new DataView(raw.buffer).getUint32(0, true)
   const { manifest, files } = JSON.parse(
@@ -107,7 +107,8 @@ export class Teleop {
       })
       const body = (name) => mj.mj_name2id(m, 1, name)
       this.hand = body('hand')
-      this.item = items[task] ? body(items[task]) : -1
+      this.item =
+        task >= 10 ? body('payload') : items[task] ? body(items[task]) : -1
       this.fingers = new Set([
         this.hand,
         body('left_finger'),
@@ -127,9 +128,43 @@ export class Teleop {
     mj.mj_resetDataKeyframe(m, d, 0)
     mj.mj_forward(m, d)
     this.target = [...this.position(this.hand), 0, 0, 0]
-    this.held = task === 0
+    this.held = task === 0 || !!this.scenes[task].pose
     this.gripperMode = this.held ? 'close' : 'open'
     this.blocked = false
+  }
+  wrist() {
+    const r = this.d.xmat.subarray(this.hand * 9)
+    const a = new THREE.Euler().setFromRotationMatrix(
+      new THREE.Matrix4().set(
+        r[0],
+        -r[1],
+        -r[2],
+        0,
+        r[3],
+        -r[4],
+        -r[5],
+        0,
+        r[6],
+        -r[7],
+        -r[8],
+        0,
+        0,
+        0,
+        0,
+        1,
+      ),
+      'ZYX',
+    )
+    return [
+      ...this.position(this.hand).map((v) => v * 1000),
+      ...[a.x, a.y, a.z].map(THREE.MathUtils.radToDeg),
+    ]
+  }
+  aligned() {
+    const actual = this.wrist()
+    return this.scenes[this.task].pose?.every(
+      (goal, i) => Math.abs(goal - actual[i]) < (i < 3 ? 6 : 1.8),
+    )
   }
   position(id) {
     return this.d.xpos.slice(id * 3, id * 3 + 3)
@@ -188,7 +223,7 @@ export class Teleop {
     if (m.jnt_type[j] !== 0) return
     const a = m.jnt_qposadr[j]
     d.qpos.set(this.tip(task === 0 ? 0.26965 : 0.10365), a)
-    if (task === 0) {
+    if (task === 0 || this.scenes[task].pose) {
       const r = d.xmat.subarray(hand * 9)
       const mat = new THREE.Matrix4().set(
         r[0],
@@ -256,7 +291,7 @@ export class Teleop {
         this.item >= 0 &&
         Math.hypot(
           ...this.position(this.item).map((v, i) => v - this.tip()[i]),
-        ) < 0.18
+        ) < (this.task >= 10 ? 0.042 : 0.18)
       )
         this.held = true
       mj.mj_forward(m, d)

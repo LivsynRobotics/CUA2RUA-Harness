@@ -121,27 +121,10 @@ export class View {
     this.floor = checker()
   }
   async badge() {
-    const image = document.querySelector('.brand')
-    await image.decode()
-    const c = document.createElement('canvas')
-    c.width = image.naturalWidth
-    c.height = image.naturalHeight
-    const g = c.getContext('2d')
-    g.drawImage(image, 0, 0)
-    g.globalCompositeOperation = 'source-in'
-    g.fillStyle = '#fff'
-    g.fillRect(0, 0, c.width, c.height)
-    const tag = new T.Mesh(
-      new T.PlaneGeometry(0.18, 0.021),
-      new T.MeshBasicMaterial({
-        map: new T.CanvasTexture(c),
-        transparent: true,
-        depthWrite: false,
-      }),
+    this.plaque = await new T.TextureLoader().loadAsync(
+      new URL('plaque.png', import.meta.url).href,
     )
-    tag.position.set(0.3, -0.4706, -0.032)
-    tag.rotation.x = Math.PI / 2
-    this.scene.add(tag)
+    this.plaque.colorSpace = T.SRGBColorSpace
   }
   setModel(m) {
     for (const { obj } of this.objects) {
@@ -166,7 +149,16 @@ export class View {
           ? m.geom_rgba.slice(i * 4, i * 4 + 4)
           : m.mat_rgba.slice(mid * 4, mid * 4 + 4)
       if (!rgba[3]) continue
-      const mat = material(rgba, m.geom_type[i] === 0 ? this.floor : null)
+      const mat = material(
+        rgba,
+        m.geom_type[i] === 0
+          ? this.floor
+          : m.geom_type[i] === 6 &&
+              Math.abs(m.geom_size[i * 3] - 0.116) < 1e-6 &&
+              Math.abs(m.geom_size[i * 3 + 2] - 0.0006) < 1e-6
+            ? this.plaque
+            : null,
+      )
       add(new T.Mesh(geometry(m, i), mat), i)
     }
     for (let i = 0; i < m.nsite; i++)
@@ -215,7 +207,7 @@ export class View {
     dPanX = 0,
     dPanY = 0,
   }) {
-    if (home) this.free = poses.free.slice()
+    if (home) this.free = (this.freeHome || poses.free).slice()
     const p = this.free
     p[4] += dAzimuth
     p[5] = clamp(p[5] + dElevation, -89, -4)
