@@ -344,7 +344,7 @@ class C2RMuJoCoEngine:
         else:
             self._set_free_body_pose(bname, tip_center)
 
-    def _has_blocking_collision(self, pen_thresh: float = -0.0012) -> tuple[bool, str]:
+    def _has_blocking_collision(self, pen_thresh: float = -0.0002) -> tuple[bool, str]:
         """
         Check MuJoCo volumetric contacts (`data.contact`) and Panda hand/finger clearance
         against table, cup walls, barriers, and scene obstacles.
@@ -395,7 +395,7 @@ class C2RMuJoCoEngine:
 
         return False, ""
 
-    def _move_with_collision_guard(self, target_pos: np.ndarray, target_rpy: np.ndarray, substeps: int = 10) -> bool:
+    def _move_with_collision_guard(self, target_pos: np.ndarray, target_rpy: np.ndarray, substeps: int = 16) -> bool:
         """
         Sweep Panda IK + held workpiece from current pose to target pose in micro-steps,
         stopping cleanly at the exact solid contact boundary so objects never interpenetrate.
@@ -513,7 +513,7 @@ class C2RMuJoCoEngine:
             cand_pos[1] = float(np.clip(cand_pos[1], -0.42, 0.14))
             cand_pos[2] = float(np.clip(cand_pos[2], 0.12, 0.62))
 
-            self._move_with_collision_guard(cand_pos, cand_rpy, substeps=10)
+            self._move_with_collision_guard(cand_pos, cand_rpy, substeps=16)
             if not self.held:
                 mujoco.mj_step(self.model, self.data, 15)
             return self.teleop_status()

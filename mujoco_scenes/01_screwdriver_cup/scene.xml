@@ -137,18 +137,22 @@
       <geom name="cup_vis_body" type="mesh" mesh="tc_cup_body" material="c2r_steel" contype="0" conaffinity="0"/>
       <geom name="cup_vis_rim" type="mesh" mesh="tc_cup_rim" material="c2r_mint" contype="0" conaffinity="0"/>
       <geom name="cup_col_base" type="cylinder" pos="0 0 0.006" size="0.048 0.006" rgba="0 0 0 0" friction="0.9 0.01 0.001" condim="4"/>
-      <geom name="cup_col_wall_0" type="box" pos="0.0435 0.0000 0.055" euler="0 0 1.5708" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_1" type="box" pos="0.0377 0.0217 0.055" euler="0 0 2.0944" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_2" type="box" pos="0.0218 0.0377 0.055" euler="0 0 2.6180" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_3" type="box" pos="0.0000 0.0435 0.055" euler="0 0 3.1416" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_4" type="box" pos="-0.0217 0.0377 0.055" euler="0 0 3.6652" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_5" type="box" pos="-0.0377 0.0217 0.055" euler="0 0 4.1888" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_6" type="box" pos="-0.0435 0.0000 0.055" euler="0 0 4.7124" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_7" type="box" pos="-0.0377 -0.0217 0.055" euler="0 0 5.2360" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_8" type="box" pos="-0.0218 -0.0377 0.055" euler="0 0 5.7596" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_9" type="box" pos="-0.0000 -0.0435 0.055" euler="0 0 6.2832" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_10" type="box" pos="0.0218 -0.0377 0.055" euler="0 0 6.8068" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
-      <geom name="cup_col_wall_11" type="box" pos="0.0377 -0.0218 0.055" euler="0 0 7.3304" size="0.0117 0.0025 0.045" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_0" type="box" pos="0.0435 0.0000 0.057" euler="0 0 1.5708" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_1" type="box" pos="0.0402 0.0166 0.057" euler="0 0 1.9635" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_2" type="box" pos="0.0308 0.0308 0.057" euler="0 0 2.3562" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_3" type="box" pos="0.0166 0.0402 0.057" euler="0 0 2.7489" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_4" type="box" pos="0.0000 0.0435 0.057" euler="0 0 3.1416" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_5" type="box" pos="-0.0166 0.0402 0.057" euler="0 0 3.5343" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_6" type="box" pos="-0.0308 0.0308 0.057" euler="0 0 3.9270" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_7" type="box" pos="-0.0402 0.0166 0.057" euler="0 0 4.3197" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_8" type="box" pos="-0.0435 0.0000 0.057" euler="0 0 4.7124" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_9" type="box" pos="-0.0402 -0.0166 0.057" euler="0 0 5.1051" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_10" type="box" pos="-0.0308 -0.0308 0.057" euler="0 0 5.4978" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_11" type="box" pos="-0.0166 -0.0402 0.057" euler="0 0 5.8905" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_12" type="box" pos="-0.0000 -0.0435 0.057" euler="0 0 6.2832" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_13" type="box" pos="0.0166 -0.0402 0.057" euler="0 0 6.6759" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_14" type="box" pos="0.0308 -0.0308 0.057" euler="0 0 7.0686" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
+      <geom name="cup_col_wall_15" type="box" pos="0.0402 -0.0166 0.057" euler="0 0 7.4613" size="0.0095 0.0038 0.047" rgba="0 0 0 0"/>
     </body>
   </worldbody>
 

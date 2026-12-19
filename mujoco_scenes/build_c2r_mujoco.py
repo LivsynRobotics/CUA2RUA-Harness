@@ -428,17 +428,17 @@ def build_task_specific(meta: dict) -> Tuple[List[str], List[float], List[str], 
             '      <geom name="cup_vis_rim" type="mesh" mesh="tc_cup_rim" material="c2r_mint" contype="0" conaffinity="0"/>',
             '      <geom name="cup_col_base" type="cylinder" pos="0 0 0.006" size="0.048 0.006" rgba="0 0 0 0" friction="0.9 0.01 0.001" condim="4"/>',
         ]
-        n_wall = 12
+        n_wall = 16
         r_cup = 0.0435
-        seg_w = 2.0 * r_cup * math.sin(math.pi / n_wall) * 0.52
+        seg_w = 2.0 * r_cup * math.sin(math.pi / n_wall) * 0.56
         for i in range(n_wall):
             a = 2.0 * math.pi * i / n_wall
             wx = r_cup * math.cos(a)
             wy = r_cup * math.sin(a)
             yaw = a + math.pi / 2.0
             body.append(
-                f'      <geom name="cup_col_wall_{i}" type="box" pos="{wx:.4f} {wy:.4f} 0.055" '
-                f'euler="0 0 {yaw:.4f}" size="{seg_w:.4f} 0.0025 0.045" rgba="0 0 0 0"/>'
+                f'      <geom name="cup_col_wall_{i}" type="box" pos="{wx:.4f} {wy:.4f} 0.057" '
+                f'euler="0 0 {yaw:.4f}" size="{seg_w:.4f} 0.0038 0.047" rgba="0 0 0 0"/>'
             )
         body.append("    </body>")
 
