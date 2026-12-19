@@ -214,6 +214,28 @@ class C2RMuJoCoEngine:
 
         self.model = mujoco.MjModel.from_xml_path(str(xml_path))
         self.data = mujoco.MjData(self.model)
+        # Enable full 3D convex mesh collision on all moving Panda links (link1..link7, hand, fingers)
+        self.panda_moving_bodies = {
+            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, n)
+            for n in (
+                "link1",
+                "link2",
+                "link3",
+                "link4",
+                "link5",
+                "link6",
+                "link7",
+                "hand",
+                "left_finger",
+                "right_finger",
+            )
+        } - {-1}
+        for gid in range(int(self.model.ngeom)):
+            if int(self.model.geom_group[gid]) == 3 and int(self.model.geom_bodyid[gid]) in self.panda_moving_bodies:
+                if self.model.geom_contype[gid] == 0:
+                    self.model.geom_contype[gid] = 1
+                if self.model.geom_conaffinity[gid] == 0:
+                    self.model.geom_conaffinity[gid] = 3
         if self.model.nkey > 0:
             mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
         mujoco.mj_forward(self.model, self.data)
@@ -370,7 +392,7 @@ class C2RMuJoCoEngine:
             if tip_z < 0.004:
                 return True, "gripper<->table"
 
-        # 2. Check all MuJoCo geometric contacts (full 3D solid volumes)
+        # 2. Check all MuJoCo geometric contacts (full 3D solid volumes across all Panda links, palm, fingers, and held item)
         for i in range(int(self.data.ncon)):
             c = self.data.contact[i]
             if float(c.dist) >= pen_thresh:
@@ -379,15 +401,22 @@ class C2RMuJoCoEngine:
             b2 = int(self.model.geom_bodyid[c.geom2])
             if b1 == b2:
                 continue
-            # Allow intentional grasp contact between Panda fingers and the currently held object
+            # Ignore adjacent parent-child joint bodies within the Panda arm
+            if int(self.model.body_parentid[b1]) == b2 or int(self.model.body_parentid[b2]) == b1:
+                continue
+            # Ignore left_finger <-> right_finger grazing when fully closed
+            if b1 in panda_finger_bodies and b2 in panda_finger_bodies:
+                continue
+            # Allow intentional grasp contact between Panda fingers/hand and the currently held object
             if self.held and held_bid >= 0:
                 if (b1 == held_bid and b2 in panda_finger_bodies) or (
                     b2 == held_bid and b1 in panda_finger_bodies
                 ):
                     continue
-            # Block any contact involving the held object or Panda fingers against world/obstacles
-            if (held_bid >= 0 and (b1 == held_bid or b2 == held_bid)) or (
-                b1 in panda_finger_bodies or b2 in panda_finger_bodies
+            # Block any contact involving the held object OR any moving Panda link (link1..link7, hand, fingers)
+            if (
+                (held_bid >= 0 and (b1 == held_bid or b2 == held_bid))
+                or (b1 in self.panda_moving_bodies or b2 in self.panda_moving_bodies)
             ):
                 g1 = self.model.geom(c.geom1).name or f"geom_{c.geom1}"
                 g2 = self.model.geom(c.geom2).name or f"geom_{c.geom2}"
