@@ -344,6 +344,99 @@ class C2RMuJoCoEngine:
         else:
             self._set_free_body_pose(bname, tip_center)
 
+    def _has_blocking_collision(self, pen_thresh: float = -0.0012) -> tuple[bool, str]:
+        """
+        Check MuJoCo volumetric contacts (`data.contact`) and Panda hand/finger clearance
+        against table, cup walls, barriers, and scene obstacles.
+        Ignores only the intentional grasp contact between Panda fingertips and the held workpiece.
+        """
+        assert self.model is not None and self.data is not None
+        held_body_name = TASK_ITEM_BODY.get(self.task_idx) if self.held else None
+        held_bid = (
+            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, held_body_name)
+            if held_body_name
+            else -1
+        )
+        panda_finger_bodies = {
+            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, n)
+            for n in ("left_finger", "right_finger", "hand")
+        }
+
+        # 1. Check Panda hand / fingertip volume clearance above table (Z >= 0.005 m)
+        if self.hand_body_id >= 0:
+            ee = self.data.xpos[self.hand_body_id]
+            R_h = self.data.xmat[self.hand_body_id].reshape(3, 3)
+            tip_z = float((ee + R_h @ np.array([0.0, 0.0, 0.112]))[2])
+            if tip_z < 0.004:
+                return True, "gripper<->table"
+
+        # 2. Check all MuJoCo geometric contacts (full 3D solid volumes)
+        for i in range(int(self.data.ncon)):
+            c = self.data.contact[i]
+            if float(c.dist) >= pen_thresh:
+                continue
+            b1 = int(self.model.geom_bodyid[c.geom1])
+            b2 = int(self.model.geom_bodyid[c.geom2])
+            if b1 == b2:
+                continue
+            # Allow intentional grasp contact between Panda fingers and the currently held object
+            if self.held and held_bid >= 0:
+                if (b1 == held_bid and b2 in panda_finger_bodies) or (
+                    b2 == held_bid and b1 in panda_finger_bodies
+                ):
+                    continue
+            # Block any contact involving the held object or Panda fingers against world/obstacles
+            if (held_bid >= 0 and (b1 == held_bid or b2 == held_bid)) or (
+                b1 in panda_finger_bodies or b2 in panda_finger_bodies
+            ):
+                g1 = self.model.geom(c.geom1).name or f"geom_{c.geom1}"
+                g2 = self.model.geom(c.geom2).name or f"geom_{c.geom2}"
+                return True, f"{g1}<->{g2} ({c.dist*1000:.1f}mm)"
+
+        return False, ""
+
+    def _move_with_collision_guard(self, target_pos: np.ndarray, target_rpy: np.ndarray, substeps: int = 10) -> bool:
+        """
+        Sweep Panda IK + held workpiece from current pose to target pose in micro-steps,
+        stopping cleanly at the exact solid contact boundary so objects never interpenetrate.
+        """
+        assert self.model is not None and self.data is not None
+        start_pos = self.ee_target.copy()
+        start_rpy = self.rpy_deg.copy()
+        last_valid_qpos = self.data.qpos.copy()
+        last_valid_ctrl = self.data.ctrl.copy()
+        last_valid_pos = start_pos.copy()
+        last_valid_rpy = start_rpy.copy()
+        blocked = False
+
+        for k in range(1, substeps + 1):
+            u = k / float(substeps)
+            cand_pos = start_pos + (target_pos - start_pos) * u
+            cand_rpy = start_rpy + (target_rpy - start_rpy) * u
+
+            self._solve_panda_ik(cand_pos, cand_rpy, iters=16)
+            mujoco.mj_forward(self.model, self.data)
+            self._sync_held_item_to_hand()
+            mujoco.mj_forward(self.model, self.data)
+
+            hit, _ = self._has_blocking_collision()
+            if hit:
+                # Roll back to last collision-free micro-step
+                self.data.qpos[:] = last_valid_qpos
+                self.data.ctrl[:] = last_valid_ctrl
+                mujoco.mj_forward(self.model, self.data)
+                blocked = True
+                break
+
+            last_valid_qpos = self.data.qpos.copy()
+            last_valid_ctrl = self.data.ctrl.copy()
+            last_valid_pos = cand_pos.copy()
+            last_valid_rpy = cand_rpy.copy()
+
+        self.ee_target = last_valid_pos
+        self.rpy_deg = last_valid_rpy
+        return blocked
+
     def handle_teleop(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self.lock:
             action = str(payload.get("action", ""))
@@ -359,31 +452,34 @@ class C2RMuJoCoEngine:
             dm = self.step_mm / 1000.0
             dr = self.rot_deg
 
+            cand_pos = self.ee_target.copy()
+            cand_rpy = self.rpy_deg.copy()
+
             # Translation (in operator frame: forward = +Y_mj away from operator, right = +X_mj, up = +Z_mj)
             if action == "forward":
-                self.ee_target[1] += dm
+                cand_pos[1] += dm
             elif action == "backward":
-                self.ee_target[1] -= dm
+                cand_pos[1] -= dm
             elif action == "left":
-                self.ee_target[0] -= dm
+                cand_pos[0] -= dm
             elif action == "right":
-                self.ee_target[0] += dm
+                cand_pos[0] += dm
             elif action == "up":
-                self.ee_target[2] += dm
+                cand_pos[2] += dm
             elif action == "down":
-                self.ee_target[2] -= dm
+                cand_pos[2] -= dm
             elif action == "roll-":
-                self.rpy_deg[0] = float(np.clip(self.rpy_deg[0] - dr, -45.0, 45.0))
+                cand_rpy[0] = float(np.clip(cand_rpy[0] - dr, -45.0, 45.0))
             elif action == "roll+":
-                self.rpy_deg[0] = float(np.clip(self.rpy_deg[0] + dr, -45.0, 45.0))
+                cand_rpy[0] = float(np.clip(cand_rpy[0] + dr, -45.0, 45.0))
             elif action == "pitch-":
-                self.rpy_deg[1] = float(np.clip(self.rpy_deg[1] - dr, -45.0, 45.0))
+                cand_rpy[1] = float(np.clip(cand_rpy[1] - dr, -45.0, 45.0))
             elif action == "pitch+":
-                self.rpy_deg[1] = float(np.clip(self.rpy_deg[1] + dr, -45.0, 45.0))
+                cand_rpy[1] = float(np.clip(cand_rpy[1] + dr, -45.0, 45.0))
             elif action == "yaw-":
-                self.rpy_deg[2] = float(np.clip(self.rpy_deg[2] - dr, -90.0, 90.0))
+                cand_rpy[2] = float(np.clip(cand_rpy[2] - dr, -90.0, 90.0))
             elif action == "yaw+":
-                self.rpy_deg[2] = float(np.clip(self.rpy_deg[2] + dr, -90.0, 90.0))
+                cand_rpy[2] = float(np.clip(cand_rpy[2] + dr, -90.0, 90.0))
             elif action in ("open", "close", "pre_pinch", "pinch"):
                 self.gripper_mode = action
                 pct_map = {"open": 100, "pre_pinch": 65, "pinch": 42, "close": 0}
@@ -397,9 +493,8 @@ class C2RMuJoCoEngine:
                 if action == "open":
                     self.held = False
                     # Let real MuJoCo physics drop & settle the released object!
-                    mujoco.mj_step(self.model, self.data, 120)
+                    mujoco.mj_step(self.model, self.data, 150)
                 elif action in ("close", "pinch"):
-                    # Check proximity to scene's workpiece to grasp it
                     bname = TASK_ITEM_BODY.get(self.task_idx)
                     if bname:
                         bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, bname)
@@ -414,15 +509,11 @@ class C2RMuJoCoEngine:
                 return self.teleop_status()
 
             # Clamp workspace bounds safely above workbench
-            self.ee_target[0] = float(np.clip(self.ee_target[0], 0.12, 0.62))
-            self.ee_target[1] = float(np.clip(self.ee_target[1], -0.42, 0.14))
-            self.ee_target[2] = float(np.clip(self.ee_target[2], 0.12, 0.62))
+            cand_pos[0] = float(np.clip(cand_pos[0], 0.12, 0.62))
+            cand_pos[1] = float(np.clip(cand_pos[1], -0.42, 0.14))
+            cand_pos[2] = float(np.clip(cand_pos[2], 0.12, 0.62))
 
-            self._solve_panda_ik(self.ee_target, self.rpy_deg)
-            mujoco.mj_forward(self.model, self.data)
-            self._sync_held_item_to_hand()
-            mujoco.mj_forward(self.model, self.data)
-            # Step brief physics settling for non-held dynamic objects
+            self._move_with_collision_guard(cand_pos, cand_rpy, substeps=10)
             if not self.held:
                 mujoco.mj_step(self.model, self.data, 15)
             return self.teleop_status()
