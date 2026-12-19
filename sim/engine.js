@@ -1,0 +1,292 @@
+import load from './mujoco.js'
+
+async function unpack(name) {
+  const res = await fetch(new URL(name + '.bin', import.meta.url))
+  if (!res.ok) throw Error(name + ' HTTP ' + res.status)
+  return new Uint8Array(
+    await new Response(
+      res.body.pipeThrough(new DecompressionStream('gzip')),
+    ).arrayBuffer(),
+  )
+}
+
+export async function init() {
+  const [mj, raw] = await Promise.all([
+    unpack('engine').then((wasmBinary) => load({ wasmBinary })),
+    unpack('models'),
+  ])
+  let start = 4 + new DataView(raw.buffer).getUint32(0, true)
+  const { manifest, files } = JSON.parse(
+    new TextDecoder().decode(raw.subarray(4, start)),
+  )
+  for (const [name, len] of files) {
+    const path = '/assets/' + name
+    mj.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
+    mj.FS.writeFile(path, raw.subarray(start, start + len), { canOwn: true })
+    start += len
+  }
+  return new Teleop(mj, manifest)
+}
+
+const items = [
+  'screwdriver',
+  'water_bottle',
+  'breakfast_egg',
+  null,
+  'qc_parcel',
+  'industrial_gear',
+  'sample_tube',
+  'supply_box',
+  'block_red',
+  'push_slider',
+]
+const limits = [
+  [0.12, 0.62],
+  [-0.42, 0.14],
+  [0.12, 0.62],
+  [-45, 45],
+  [-45, 45],
+  [-90, 90],
+]
+const commands = [
+  'left',
+  'right',
+  'backward',
+  'forward',
+  'down',
+  'up',
+  'roll-',
+  'roll+',
+  'pitch-',
+  'pitch+',
+  'yaw-',
+  'yaw+',
+]
+const clip = (x, a, b) => Math.min(b, Math.max(a, x))
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0)
+
+// Solve (J J^T + lambda^2 I) x = e. Damping keeps all pivots positive.
+function damped(J, e) {
+  const A = J.map((a, i) => [
+    ...J.map((b, j) => dot(a, b) + (i === j ? 0.07 ** 2 : 0)),
+    e[i],
+  ])
+  for (let k = 0; k < 6; k++) {
+    const p = A[k][k]
+    for (let j = k; j <= 6; j++) A[k][j] /= p
+    for (let i = 0; i < 6; i++)
+      if (i !== k) {
+        const f = A[i][k]
+        for (let j = k; j <= 6; j++) A[i][j] -= f * A[k][j]
+      }
+  }
+  return A.map((row) => row[6])
+}
+
+export class Teleop {
+  constructor(mj, manifest) {
+    this.mj = mj
+    this.scenes = manifest.map((s, idx) => ({ ...s, idx }))
+    this.stepMm = 20
+    this.rotDeg = 3
+  }
+  load(task) {
+    const { mj } = this
+    if (task !== this.task) {
+      const m = mj.MjModel.from_xml_path(
+        '/assets/' + this.scenes[task].xml_path,
+      )
+      const d = new mj.MjData(m)
+      for (const obj of [this.jp, this.jr, this.d, this.m]) obj?.delete()
+      Object.assign(this, {
+        m,
+        d,
+        task,
+        jp: new mj.DoubleBuffer(3 * m.nv),
+        jr: new mj.DoubleBuffer(3 * m.nv),
+      })
+      const body = (name) => mj.mj_name2id(m, 1, name)
+      this.hand = body('hand')
+      this.item = items[task] ? body(items[task]) : -1
+      this.fingers = new Set([
+        this.hand,
+        body('left_finger'),
+        body('right_finger'),
+      ])
+      this.arm = new Set([
+        ...this.fingers,
+        ...Array.from({ length: 7 }, (_, i) => body('link' + (i + 1))),
+      ])
+      for (let g = 0; g < m.ngeom; g++)
+        if (m.geom_group[g] === 3 && this.arm.has(m.geom_bodyid[g])) {
+          m.geom_contype[g] ||= 1
+          m.geom_conaffinity[g] ||= 3
+        }
+    }
+    const { m, d } = this
+    mj.mj_resetDataKeyframe(m, d, 0)
+    mj.mj_forward(m, d)
+    this.target = [...this.position(this.hand), 0, 0, 0]
+    this.held = task === 0
+    this.gripperMode = this.held ? 'close' : 'open'
+    this.blocked = false
+  }
+  position(id) {
+    return this.d.xpos.slice(id * 3, id * 3 + 3)
+  }
+  tip(offset = 0.10365) {
+    return this.position(this.hand).map(
+      (x, i) => x + offset * this.d.xmat[this.hand * 9 + i * 3 + 2],
+    )
+  }
+  solve(target) {
+    const { mj, m, d, jp, jr, hand } = this
+    const r = target.slice(3).map((a) => (a * Math.PI) / 180)
+    const desired = new THREE.Matrix4()
+      .makeRotationFromEuler(new THREE.Euler(...r, 'ZYX'))
+      .scale(new THREE.Vector3(1, -1, -1)).elements
+    for (let n = 0; n < 16; n++) {
+      mj.mj_kinematics(m, d)
+      mj.mj_comPos(m, d)
+      const pos = this.position(hand).map((x, i) => target[i] - x)
+      const R = d.xmat
+      const err = (i, j) =>
+        desired[i] * R[hand * 9 + j * 3] +
+        desired[i + 4] * R[hand * 9 + j * 3 + 1] +
+        desired[i + 8] * R[hand * 9 + j * 3 + 2]
+      const rot = [
+        err(2, 1) - err(1, 2),
+        err(0, 2) - err(2, 0),
+        err(1, 0) - err(0, 1),
+      ].map((x) => x * 0.5)
+      if (Math.hypot(...pos) < 0.0008 && Math.hypot(...rot) < 0.015) break
+      mj.mj_jacBody(m, d, jp, jr, hand)
+      const J = [jp, jr].flatMap((buf, k) =>
+        [0, 1, 2].map((i) =>
+          buf
+            .GetView()
+            .slice(i * m.nv, i * m.nv + 7)
+            .map((x) => x * (k ? 0.45 : 1)),
+        ),
+      )
+      const x = damped(J, [...pos, ...rot.map((v) => v * 0.45)])
+      for (let i = 0; i < 7; i++) {
+        const dq = x.reduce((s, v, j) => s + v * J[j][i], 0)
+        d.qpos[i] = clip(
+          d.qpos[i] + 0.65 * dq,
+          m.jnt_range[2 * i],
+          m.jnt_range[2 * i + 1],
+        )
+      }
+    }
+    d.ctrl.set(d.qpos.subarray(0, 7))
+  }
+  sync() {
+    const { m, d, item, task, hand } = this
+    if (!this.held || item < 0 || !m.body_jntnum[item]) return
+    const j = m.body_jntadr[item]
+    if (m.jnt_type[j] !== 0) return
+    const a = m.jnt_qposadr[j]
+    d.qpos.set(this.tip(task === 0 ? 0.26965 : 0.10365), a)
+    if (task === 0) {
+      const r = d.xmat.subarray(hand * 9)
+      const mat = new THREE.Matrix4().set(
+        r[0],
+        -r[1],
+        -r[2],
+        0,
+        r[3],
+        -r[4],
+        -r[5],
+        0,
+        r[6],
+        -r[7],
+        -r[8],
+        0,
+        0,
+        0,
+        0,
+        1,
+      )
+      const q = new THREE.Quaternion().setFromRotationMatrix(mat)
+      d.qpos.set([q.w, q.x, q.y, q.z], a + 3)
+    } else d.qpos.set([1, 0, 0, 0], a + 3)
+  }
+  collision() {
+    const { m, d, arm, fingers } = this
+    if (this.tip(0.112)[2] < 0.004) return true
+    const held = this.held ? this.item : -1
+    const contacts = d.contact
+    try {
+      for (let i = 0; i < d.ncon; i++) {
+        const c = contacts.get(i)
+        const { geom1, geom2, dist } = c
+        c.delete()
+        if (dist >= -0.0002) continue
+        const a = m.geom_bodyid[geom1],
+          b = m.geom_bodyid[geom2]
+        if (a === b || m.body_parentid[a] === b || m.body_parentid[b] === a)
+          continue
+        if (fingers.has(a) && fingers.has(b)) continue
+        if ((a === held && fingers.has(b)) || (b === held && fingers.has(a)))
+          continue
+        if (a === held || b === held || arm.has(a) || arm.has(b)) return true
+      }
+      return false
+    } finally {
+      contacts.delete()
+    }
+  }
+  action({ action, task, stepMm }) {
+    if (action === 'load_task' || action === 'reset')
+      return this.load(task ?? this.task)
+    if (action === 'set_step') {
+      this.stepMm = clip(stepMm, 5, 60)
+      return
+    }
+    const { mj, m, d } = this
+    this.blocked = false
+    if (action === 'open' || action === 'close') {
+      this.gripperMode = action
+      d.ctrl[7] = d.qpos[7] = d.qpos[8] = action === 'open' ? 0.04 : 0
+      if (action === 'open') {
+        this.held = false
+        for (let i = 0; i < 150; i++) mj.mj_step(m, d)
+      } else if (
+        this.item >= 0 &&
+        Math.hypot(
+          ...this.position(this.item).map((v, i) => v - this.tip()[i]),
+        ) < 0.18
+      )
+        this.held = true
+      mj.mj_forward(m, d)
+      return
+    }
+    const key = commands.indexOf(action)
+    if (key < 0) return
+    const axis = key >> 1,
+      start = this.target,
+      goal = start.slice()
+    goal[axis] +=
+      (key % 2 ? 1 : -1) * (axis < 3 ? this.stepMm / 1000 : this.rotDeg)
+    for (let i = 0; i < 6; i++) goal[i] = clip(goal[i], ...limits[i])
+    for (let k = 1; k <= 16; k++) {
+      const q = d.qpos.slice(),
+        u = d.ctrl.slice()
+      const candidate = start.map((x, i) => x + ((goal[i] - x) * k) / 16)
+      this.solve(candidate)
+      mj.mj_forward(m, d)
+      this.sync()
+      mj.mj_forward(m, d)
+      if (this.collision()) {
+        d.qpos.set(q)
+        d.ctrl.set(u)
+        mj.mj_forward(m, d)
+        this.blocked = true
+        break
+      }
+      this.target = candidate
+    }
+    if (!this.held) for (let i = 0; i < 15; i++) mj.mj_step(m, d)
+  }
+}
