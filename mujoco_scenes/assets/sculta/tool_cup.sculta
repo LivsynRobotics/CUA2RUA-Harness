@@ -1,0 +1,10 @@
+# Chamfered Hollow Industrial Tool Socket / Cup (入筒目标筒)
+# Units: metres (1:1 MuJoCo scale), Z-up, bottom at z0 = 0.0
+
+_base = cyl(0.048, 0.012, segs=48, z0=0.0) | bevel(top_rim, 0.002, segs=2)
+_wall = pipe(0.046, 0.041, 0.090, segs=48, z0=0.010)
+cup_body = _base | add(_wall)
+  | mat("cup_steel", color=(0.48, 0.54, 0.63), metallic=0.65, roughness=0.32)
+
+cup_rim = torus(0.0435, 0.0035, segs=48, rings=16, at=(0, 0, 0.100))
+  | mat("cup_mint", color=(0.34, 0.94, 0.81), metallic=0.25, roughness=0.30)

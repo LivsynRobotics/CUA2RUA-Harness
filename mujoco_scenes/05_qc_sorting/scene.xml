@@ -1,0 +1,164 @@
+<mujoco model="c2r_05_qc_sorting">
+  <include file="../_panda_assets/mjx_panda.xml"/>
+  <compiler angle="radian" meshdir="../_panda_assets/assets" autolimits="true"/>
+  <option timestep="0.002" iterations="25" integrator="implicitfast"/>
+
+  <visual>
+    <global offwidth="1024" offheight="640" elevation="-24" azimuth="112"/>
+    <headlight diffuse="0.44 0.46 0.50" ambient="0.26 0.28 0.31" specular="0.16 0.16 0.18"/>
+    <rgba haze="0.10 0.14 0.20 1"/>
+    <quality shadowsize="4096" offsamples="4"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.20 0.26 0.35" rgb2="0.08 0.11 0.17" width="512" height="512"/>
+    <texture type="2d" name="c2r_floor_tex" builtin="checker" mark="edge"
+             rgb1="0.22 0.25 0.31" rgb2="0.27 0.31 0.38" markrgb="0.38 0.44 0.54" width="512" height="512"/>
+    <material name="c2r_floor_mat" texture="c2r_floor_tex" texuniform="true" texrepeat="1.2 1.2"
+              reflectance="0.14" shininess="0.35" specular="0.20"/>
+
+    <material name="c2r_table_surface" rgba="0.2196 0.2627 0.2980 1.000" specular="0.12" shininess="0.18"/>
+    <material name="c2r_white" rgba="0.8667 0.8941 0.9255 1.000" specular="0.22" shininess="0.35"/>
+    <material name="c2r_black" rgba="0.0941 0.1373 0.1804 1.000" specular="0.30" shininess="0.40"/>
+    <material name="c2r_steel" rgba="0.5294 0.5882 0.6745 1.000" specular="0.65" shininess="0.60"/>
+    <material name="c2r_dark" rgba="0.2078 0.2627 0.3294 1.000" specular="0.25" shininess="0.35"/>
+    <material name="c2r_rubber" rgba="0.0667 0.0863 0.1255 1.000" specular="0.08" shininess="0.12"/>
+    <material name="c2r_orange" rgba="1.0000 0.4549 0.0392 1.000" specular="0.15" shininess="0.25"/>
+    <material name="c2r_blue" rgba="0.1333 0.5333 1.0000 1.000" specular="0.20" shininess="0.30"/>
+    <material name="c2r_mint" rgba="0.3412 0.9373 0.8118 1.000" specular="0.40" shininess="0.55"/>
+    <material name="c2r_water" rgba="0.4078 0.7765 0.9647 0.880" specular="0.35" shininess="0.55"/>
+    <material name="c2r_red" rgba="0.9451 0.2863 0.2941 1.000" specular="0.18" shininess="0.30"/>
+    <material name="c2r_amber" rgba="1.0000 0.6941 0.1569 1.000" specular="0.20" shininess="0.32"/>
+    <material name="c2r_cream" rgba="1.0000 0.9216 0.7412 1.000" specular="0.12" shininess="0.20"/>
+    <material name="c2r_wood" rgba="0.5843 0.3294 0.2118 1.000" specular="0.10" shininess="0.18"/>
+    <material name="c2r_jade" rgba="0.0706 0.6667 0.5686 1.000" specular="0.18" shininess="0.30"/>
+    <material name="c2r_purple" rgba="0.5882 0.4627 1.0000 1.000" specular="0.22" shininess="0.35"/>
+    <material name="c2r_ice" rgba="0.6784 0.9412 1.0000 1.000" specular="0.28" shininess="0.45"/>
+    <material name="c2r_coffee" rgba="0.2627 0.1294 0.0980 1.000" specular="0.25" shininess="0.40"/>
+    <material name="c2r_leaf" rgba="0.2510 0.5843 0.3255 1.000" specular="0.10" shininess="0.15"/>
+    <material name="c2r_cardboard" rgba="0.7765 0.5451 0.3176 1.000" specular="0.08" shininess="0.12"/>
+  </asset>
+
+  <worldbody>
+    <!-- Three-point studio lighting -->
+    <light name="key_light" pos="0.80 -1.35 1.85" dir="-0.22 0.55 -0.80" diffuse="0.78 0.75 0.71" specular="0.28 0.28 0.26" castshadow="true"/>
+    <light name="fill_light" pos="-0.95 0.90 1.40" dir="0.58 -0.45 -0.68" diffuse="0.36 0.44 0.56" castshadow="false"/>
+    <light name="rim_light" pos="0.45 1.35 1.30" dir="-0.08 -0.78 -0.62" diffuse="0.38 0.36 0.34" castshadow="false"/>
+
+    <!-- Calibrated multi-view cameras -->
+    <camera name="demo_cam" pos="0.68 -1.32 0.86" xyaxes="0.96 0.28 0 -0.14 0.49 0.86" fovy="44"/>
+    <camera name="agentview" pos="0.30 -1.24 0.72" xyaxes="1 0 0 0 0.44 0.90" fovy="44"/>
+    <camera name="top_cam" pos="0.30 -0.13 1.22" xyaxes="1 0 0 0 1 0" fovy="46"/>
+    <camera name="side_cam" pos="1.32 -0.13 0.44" xyaxes="0 1 0 -0.22 0 0.98" fovy="44"/>
+
+    <!-- Lab floor -->
+    <geom name="lab_floor" type="plane" pos="0 0 -0.78" size="0 0 0.05" material="c2r_floor_mat"/>
+
+    <!-- C2R Workbench (1.08 m x 0.68 m, top surface at exact Z = 0.0 m) -->
+    <body name="c2r_workbench" pos="0 0 0">
+      <geom name="table_surface" type="box" pos="0.3000 -0.1300 -0.0100" size="0.540 0.340 0.010"
+            material="c2r_table_surface" friction="0.9 0.01 0.001" condim="4"/>
+      <geom name="table_chassis" type="box" pos="0.3000 -0.1300 -0.0320" size="0.540 0.340 0.014"
+            material="c2r_black" contype="0" conaffinity="0"/>
+      <geom name="table_leg_fl" type="cylinder" pos="-0.18 -0.41 -0.41" size="0.022 0.37" material="c2r_black"/>
+      <geom name="table_leg_fr" type="cylinder" pos="0.78 -0.41 -0.41" size="0.022 0.37" material="c2r_black"/>
+      <geom name="table_leg_bl" type="cylinder" pos="-0.18 0.15 -0.41" size="0.022 0.37" material="c2r_black"/>
+      <geom name="table_leg_br" type="cylinder" pos="0.78 0.15 -0.41" size="0.022 0.37" material="c2r_black"/>
+      <!-- Panda mounting flange ring -->
+      <geom name="robot_mount_plate" type="box" pos="0 0 0.002" size="0.088 0.088 0.002" material="c2r_black" contype="0" conaffinity="0"/>
+      <geom name="robot_mount_ring" type="cylinder" pos="0 0 0.005" size="0.074 0.003" material="c2r_mint" contype="0" conaffinity="0"/>
+      <geom name="grid_x_0" type="box" pos="-0.1800 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_1" type="box" pos="-0.1400 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_2" type="box" pos="-0.1000 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_3" type="box" pos="-0.0600 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_4" type="box" pos="-0.0200 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_5" type="box" pos="0.0200 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_6" type="box" pos="0.0600 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_7" type="box" pos="0.1000 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_8" type="box" pos="0.1400 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_9" type="box" pos="0.1800 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_10" type="box" pos="0.2200 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_11" type="box" pos="0.2600 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_12" type="box" pos="0.3000 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_13" type="box" pos="0.3400 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_14" type="box" pos="0.3800 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_15" type="box" pos="0.4200 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_16" type="box" pos="0.4600 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_17" type="box" pos="0.5000 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_18" type="box" pos="0.5400 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_19" type="box" pos="0.5800 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_20" type="box" pos="0.6200 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_21" type="box" pos="0.6600 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_22" type="box" pos="0.7000 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_23" type="box" pos="0.7400 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_x_24" type="box" pos="0.7800 -0.1300 0.0002" size="0.0005 0.338 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_0" type="box" pos="0.3000 -0.4500 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_1" type="box" pos="0.3000 -0.4100 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_2" type="box" pos="0.3000 -0.3700 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_3" type="box" pos="0.3000 -0.3300 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_4" type="box" pos="0.3000 -0.2900 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_5" type="box" pos="0.3000 -0.2500 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_6" type="box" pos="0.3000 -0.2100 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_7" type="box" pos="0.3000 -0.1700 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_8" type="box" pos="0.3000 -0.1300 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_9" type="box" pos="0.3000 -0.0900 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_10" type="box" pos="0.3000 -0.0500 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_11" type="box" pos="0.3000 -0.0100 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_12" type="box" pos="0.3000 0.0300 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_13" type="box" pos="0.3000 0.0700 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_14" type="box" pos="0.3000 0.1100 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_15" type="box" pos="0.3000 0.1500 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+      <geom name="grid_y_16" type="box" pos="0.3000 0.1900 0.0002" size="0.538 0.0005 0.0002" rgba="0.60 0.80 1.0 0.14" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Task-specific workpieces, docks, articulated mechanisms, and scenery -->
+    <body name="factory_backdrop" pos="0 0 0">
+      <geom name="roller_0" type="cylinder" pos="-0.0210 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_1" type="cylinder" pos="0.0220 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_2" type="cylinder" pos="0.0650 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_3" type="cylinder" pos="0.1080 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_4" type="cylinder" pos="0.1510 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_5" type="cylinder" pos="0.1940 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_6" type="cylinder" pos="0.2370 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_7" type="cylinder" pos="0.2800 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_8" type="cylinder" pos="0.3230 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_9" type="cylinder" pos="0.3660 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_10" type="cylinder" pos="0.4090 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_11" type="cylinder" pos="0.4520 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_12" type="cylinder" pos="0.4950 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_13" type="cylinder" pos="0.5380 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_14" type="cylinder" pos="0.5810 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_15" type="cylinder" pos="0.6240 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="roller_16" type="cylinder" pos="0.6670 0.1240 0.0180" euler="1.5708 0 0" size="0.018 0.0575" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="conveyor_rail_0" type="box" pos="0.3250 0.1840 0.0190" size="0.3775 0.006 0.016" material="c2r_amber" contype="0" conaffinity="0"/>
+      <geom name="conveyor_rail_1" type="box" pos="0.3250 0.0640 0.0190" size="0.3775 0.006 0.016" material="c2r_amber" contype="0" conaffinity="0"/>
+      <geom name="conveyor_crate_0" type="box" pos="0.2230 0.1240 0.0740" size="0.0415 0.040 0.0375" material="c2r_wood" contype="0" conaffinity="0"/>
+      <geom name="conveyor_crate_1" type="box" pos="0.3280 0.1240 0.0740" size="0.0415 0.040 0.0375" material="c2r_wood" contype="0" conaffinity="0"/>
+      <geom name="conveyor_crate_2" type="box" pos="0.4330 0.1240 0.0740" size="0.0415 0.040 0.0375" material="c2r_wood" contype="0" conaffinity="0"/>
+      <geom name="signal_pole" type="cylinder" pos="0.6540 0.0050 0.093" size="0.0055 0.093" material="c2r_steel" contype="0" conaffinity="0"/>
+      <geom name="signal_lamp_0" type="cylinder" pos="0.6540 0.0050 0.1540" size="0.015 0.0105" material="c2r_jade" contype="0" conaffinity="0"/>
+      <geom name="signal_lamp_1" type="cylinder" pos="0.6540 0.0050 0.1780" size="0.015 0.0105" material="c2r_amber" contype="0" conaffinity="0"/>
+      <geom name="signal_lamp_2" type="cylinder" pos="0.6540 0.0050 0.2020" size="0.015 0.0105" material="c2r_red" contype="0" conaffinity="0"/>
+    </body>
+    <body name="qc_parcel" pos="0.2600 -0.1300 0.0365">
+      <freejoint name="parcel_free"/>
+      <geom name="parcel_box" type="box" pos="0 0 0" size="0.035 0.035 0.036" material="c2r_cardboard" contype="2" conaffinity="3" friction="1.4 0.02 0.004" condim="4" mass="0.14"/>
+      <geom name="parcel_tape" type="box" pos="0 0 0" size="0.0068 0.0355 0.0365" material="c2r_cream" contype="0" conaffinity="0"/>
+      <geom name="parcel_label" type="box" pos="0.016 -0.0355 0.009" size="0.0115 0.0012 0.0095" material="c2r_white" contype="0" conaffinity="0"/>
+    </body>
+    <body name="bin_pass_green" pos="0.4600 -0.0500 0.0">
+      <geom name="bin_pass_green_slab" type="box" pos="0 0 0.0035" size="0.0560 0.0560 0.0035" material="c2r_jade" friction="0.9 0.01 0.001" condim="4"/>
+      <geom name="bin_pass_green_strip_n" type="box" pos="0 0.0515 0.0088" size="0.0560 0.0035 0.0018" material="c2r_white" contype="0" conaffinity="0"/>
+      <geom name="bin_pass_green_strip_s" type="box" pos="0 -0.0515 0.0088" size="0.0560 0.0035 0.0018" material="c2r_white" contype="0" conaffinity="0"/>
+    </body>
+    <body name="bin_rework_orange" pos="0.4600 -0.2100 0.0">
+      <geom name="bin_rework_orange_slab" type="box" pos="0 0 0.0035" size="0.0560 0.0560 0.0035" material="c2r_orange" friction="0.9 0.01 0.001" condim="4"/>
+      <geom name="bin_rework_orange_strip_n" type="box" pos="0 0.0515 0.0088" size="0.0560 0.0035 0.0018" material="c2r_white" contype="0" conaffinity="0"/>
+      <geom name="bin_rework_orange_strip_s" type="box" pos="0 -0.0515 0.0088" size="0.0560 0.0035 0.0018" material="c2r_white" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+
+  <keyframe>
+    <key name="home" qpos="-0.3200 -0.4200 0.0000 -2.0500 0.0000 1.6300 0.7850 0.0400 0.0400 0.2600 -0.1300 0.0365 1.0000 0.0000 0.0000 0.0000" ctrl="-0.3200 -0.4200 0.0000 -2.0500 0.0000 1.6300 0.7850 0.0400"/>
+  </keyframe>
+</mujoco>
