@@ -1,8 +1,11 @@
-import { connect } from './sim/dive-web.js?v=4'
+import { episodes } from './sim/episodes.js?v=5'
+import { studio } from './sim/studio.js?v=5'
+let ep, tools
+import { connect } from './sim/dive-web.js?v=5'
 let dive
-import { Feedback } from './sim/feedback.js?v=4'
-import { init } from './sim/engine.js?v=4'
-import { View } from './sim/view.js?v=4'
+import { Feedback } from './sim/feedback.js?v=5'
+import { init } from './sim/engine.js?v=5'
+import { View } from './sim/view.js?v=5'
 const $ = (s) => document.querySelector(s)
 const all = (s) => document.querySelectorAll(s)
 
@@ -40,7 +43,7 @@ function applyStatus(st) {
     ),
   )
   $('#bench').hidden = !meta.source
-  if (meta.source) {
+  if (meta.source && !ep?.live()) {
     $('#source').textContent = meta.group + ' 改编 · 原任务 ↗'
     $('#source').href = meta.source
   }
@@ -105,6 +108,7 @@ function sendAction(payload, auto = false) {
   if (!ready) return
   try {
     const old = sim.task
+    if (payload.action !== 'load_task' && ep.live()) ep.mode(false)
     feedback.apply(payload)
     if (['load_task', 'reset'].includes(payload.action)) {
       view.freeHome =
@@ -115,7 +119,11 @@ function sendAction(payload, auto = false) {
             : [0.38, -0.16, 0.09, 0.55, 74, -37]
       view.move({ home: true })
     }
-    if (old !== sim.task) view.setModel(sim.m)
+    if (old !== sim.task) view.setModel(sim.m, sim)
+    if (payload.action === 'load_task') {
+      tools.reset()
+      ep.select()
+    }
     applyStatus(sim)
     if (payload.action !== 'set_step') {
       view.sync(sim.d)
@@ -208,7 +216,9 @@ $('#scene-select').addEventListener('change', (e) => {
   sendAction({ action: 'load_task', task: Number(e.target.value) })
   e.target.blur()
 })
-$('#btn-reset').addEventListener('click', () => sendAction({ action: 'reset' }))
+$('#btn-reset').addEventListener('click', () =>
+  ep.live() ? ep.rewind() : sendAction({ action: 'reset' }),
+)
 $('#step-toggle').addEventListener('click', () => {
   stepIdx = (stepIdx + 1) % stepOptions.length
   sendAction({ action: 'set_step', stepMm: stepOptions[stepIdx] })
@@ -230,7 +240,11 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') dive.stop()
   if (e.key === 'Escape' && expandedCam)
     $('[data-expand="' + expandedCam + '"]').click()
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName))
+  if (
+    ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO'].includes(
+      document.activeElement?.tagName,
+    )
+  )
     return
   const act = keyMap[e.key.toLowerCase()]
   if (!act) return
@@ -246,11 +260,19 @@ try {
   feedback = new Feedback(sim, $('#feedback'), $('#operator'))
   view = new View()
   await view.badge()
-  view.setModel(sim.m)
+  view.setModel(sim.m, sim)
   view.sync(sim.d)
   applyStatus(sim)
   refreshAll()
-  dive = connect(sim, feedback, (p) => sendAction(p, true))
+  ep = episodes(sim, refreshAll)
+  dive = connect(sim, feedback, (p) => sendAction(p, true), ep)
+  tools = studio(sim, feedback, dive, ep)
+  dive.studio = tools
+  $('#practice').onclick = () => {
+    dive.stop()
+    ep.mode(!ep.live())
+  }
+  ep.select()
   ready = true
   $('.workspace').inert = false
   $('#boot').hidden = true

@@ -13,7 +13,7 @@ async function unpack(name) {
 export async function init() {
   const [mj, raw] = await Promise.all([
     unpack('engine').then((wasmBinary) => load({ wasmBinary })),
-    unpack('models-v4'),
+    unpack('models-v5'),
   ])
   let start = 4 + new DataView(raw.buffer).getUint32(0, true)
   const { manifest, files } = JSON.parse(

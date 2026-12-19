@@ -1,0 +1,12 @@
+# Demonstration provenance
+
+The native viewer presents recorded episodes and corresponding actions. Practice mode runs separate C2R MuJoCo approximations. The native data is never scored as a simulated rollout.
+
+- [RoboDojo-Benchmark/RoboDojo](https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/main/data/RoboDojo), Apache-2.0. Files 10 and 11 are insert_key and deposit_coin, arx_x5 episode 0000000. Unchanged preview_video clips in head, left wrist and right wrist order. JSON contains the source instruction and HDF5 action/left_arm_joint_states, left_ee_joint_states, right_arm_joint_states and right_ee_joint_states, rounded to five decimals.
+- [lerobot/libero](https://huggingface.co/datasets/lerobot/libero), Apache-2.0. Files 12 and 13 are episodes 431 and 434, task indices 10 and 13. Both camera streams are trimmed from chunk-000/file-011 at the episode timestamps, transcoded to H.264, with 106 frames at 10 Hz per clip. Action values come from data/chunk-000/file-155.parquet and are rounded to five decimals.
+- [Apache License 2.0](../sim/LICENSE). Rights remain with the original authors. The plot uses per-channel amplitude scaling. Readouts retain source units.
+
+## Practice assets
+
+- [RoboDojo Geometry](https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/main/Assets/Object/RoboDojo/Geometry) and [Rigid](https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/main/Assets/Object/RoboDojo/Rigid) asset 00000 for key, key_slot, coin, piggy_bank. Converted USDZ surfaces to triangular meshes in Blender and adjusted materials, scale and mounting angle. Apache-2.0.
+- [LIBERO assets](https://github.com/Lifelong-Robot-Learning/LIBERO/tree/master/libero/libero/assets), [MIT license](LIBERO-LICENSE.txt). Visual meshes for akita_black_bowl, plate and cream_cheese with resized JPEG textures from stable_scanned_objects and stable_hope_objects. MuJoCo collision proxies are separate.

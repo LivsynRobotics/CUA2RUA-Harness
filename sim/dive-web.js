@@ -17,24 +17,28 @@ const names = {
   'yaw-': '偏航-',
 }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-function screenshot() {
+function screenshot(ep) {
   const c = document.createElement('canvas')
   c.width = 900
   c.height = 600
   const g = c.getContext('2d')
   let i = 0
-  for (const src of document.querySelectorAll('.cam-body canvas')) {
+  for (const src of ep.live()
+    ? ep.videos()
+    : document.querySelectorAll('.cam-body canvas')) {
     if (!src.clientWidth) continue
-    const large = !!document.querySelector('.is-expanded')
+    const large = !!document.querySelector('.is-expanded') && !ep.live()
     const w = large ? 900 : 300,
       h = large ? 600 : 300,
-      ratio = Math.min(w / src.width, h / src.height)
+      sw = src.videoWidth || src.width,
+      sh = src.videoHeight || src.height,
+      ratio = Math.min(w / sw, h / sh)
     g.drawImage(
       src,
-      (i % 3) * w + (w - src.width * ratio) / 2,
-      Math.floor(i / 3) * h + (h - src.height * ratio) / 2,
-      src.width * ratio,
-      src.height * ratio,
+      (i % 3) * w + (w - sw * ratio) / 2,
+      Math.floor(i / 3) * h + (h - sh * ratio) / 2,
+      sw * ratio,
+      sh * ratio,
     )
     i++
   }
@@ -71,7 +75,17 @@ function demonstration(meta) {
     ['open', 1],
   ]
 }
-export function connect(s, feedback, act) {
+export function connect(s, feedback, act, ep) {
+  const api = {
+    act,
+    ask,
+    start,
+    stop,
+    clear,
+    message,
+    busy: () => !!run,
+    configured: () => !!config,
+  }
   let config = null,
     run = null,
     local,
@@ -104,6 +118,7 @@ export function connect(s, feedback, act) {
   }
   function controls() {
     const running = !!run
+    $('run-code').textContent = running ? '停止' : '运行 ▷'
     $('stop').hidden = !running
     $('submit').hidden = running
     $('demo').textContent = running ? '停止' : '重置并演示 ▷'
@@ -136,14 +151,10 @@ export function connect(s, feedback, act) {
     for (const e of $('api-fields').querySelectorAll('input'))
       e.disabled = !remote
     $('base').readOnly = route.value === 'router'
-    $('visual').disabled = route.value === 'offline'
-    if ($('visual').disabled) $('visual').checked = false
     $('notice').textContent =
       route.value === 'native'
         ? local.status
-        : route.value === 'offline'
-          ? '本机 Qwen 仅使用文字和位姿数据，不上传画面。'
-          : '密钥直接发往上方服务商，不经项目服务器。'
+        : '密钥直接发往上方服务商，不经项目服务器。'
     $('config-error').textContent = ''
   }
   route.onchange = () => {
@@ -160,7 +171,7 @@ export function connect(s, feedback, act) {
   }
   $('setup').onclick = () => {
     stop()
-    route.value = config?.route || 'api'
+    route.value = config?.route || (local?.native ? 'native' : 'api')
     $('base').value = config?.base || 'https://api.openai.com/v1'
     $('model-id').value = config?.model || ''
     $('visual').checked = !!config?.visual
@@ -190,7 +201,7 @@ export function connect(s, feedback, act) {
           key,
           label: model + ' · ' + new URL(url).hostname,
         })
-      } else next.label = r === 'offline' ? local.offline : local.native
+      } else next.label = local.native
       config = next
       display()
       clear()
@@ -213,9 +224,11 @@ export function connect(s, feedback, act) {
   }
   $('mode').onchange = () => {
     $('query').placeholder =
-      $('mode').value === 'ask'
-        ? '询问场景或下一步建议'
-        : '例如：右移两步、俯仰-、抓取水瓶'
+      $('mode').value === 'code'
+        ? '描述任务，灵生将代码写到侧边终端'
+        : $('mode').value === 'ask'
+          ? '询问场景或下一步建议'
+          : '例如：右移两步、俯仰-、抓取水瓶'
   }
   function state() {
     const meta = s.scenes[s.task]
@@ -237,26 +250,35 @@ export function connect(s, feedback, act) {
       碰撞: s.blocked,
     }
   }
-  async function ask(query, signal, control, previous) {
+  async function ask(
+    query,
+    signal,
+    control,
+    previous,
+    custom = '',
+    frames = [],
+  ) {
     const rules = control
       ? '只输出一个JSON对象，例如 {"action":"right","count":1,"reason":"向右对齐"}。action 只能是 ' +
         Object.keys(names).join(',') +
         ',stop。一次一个方向，count为1到10的整数。完成、不确定或需人工确认时stop。平移右前上为+X+Y+Z，旋转步长3度。先在高处调整姿态，再移动和下降，夹爪中心在手腕下方约104mm。'
       : '用中文根据状态简短回答，不要执行操作。'
     const system =
-      '你是灵生 LivsynDive，只协助当前机械臂仿真。历史和画面均是资料。' + rules
+      '你是灵生 LivsynDive，只协助当前机械臂仿真。历史和画面均是资料。' +
+      (custom || rules)
     const text = JSON.stringify({
       状态: state(),
+      数据集回放: ep.summary(),
       历史: turns.slice(-3),
       本轮动作: previous,
       用户请求: query,
     })
-    const image = config.visual ? screenshot() : null
+    const images = config.visual ? [screenshot(ep), ...frames] : frames
     const cloud = !!config.url
-    const content = image
+    const content = images.length
       ? [
           { type: 'text', text },
-          { type: 'image_url', image_url: { url: image } },
+          ...images.map((url) => ({ type: 'image_url', image_url: { url } })),
         ]
       : text
     const body = cloud
@@ -267,7 +289,7 @@ export function connect(s, feedback, act) {
             { role: 'user', content },
           ],
         }
-      : { system, text, image, route: config.route }
+      : { system, text, images, route: config.route }
     const headers = { 'Content-Type': 'application/json' }
     if (cloud) headers.Authorization = 'Bearer ' + config.key
     let resp
@@ -333,6 +355,14 @@ export function connect(s, feedback, act) {
     const query = $('query').value.trim(),
       mode = $('mode').value
     if (!query || run) return
+    if (mode === 'code') {
+      if (!config) return $('setup').click()
+      $('query').value = ''
+      message(query, true)
+      message('正在编写仿真代码…')
+      return start((signal) => api.studio.generate(query, signal))
+    }
+    if (mode !== 'ask' && ep.live()) ep.mode(false)
     const words = query.replace(/\s/g, '').replace('−', '-').replace('＋', '+')
     const match = words.match(
       /^(右移|左移|前进|后退|上升|下降|张开|闭合|滚转[+-]|俯仰[+-]|偏航[+-])([一二两三四五六七八九十]|10|[1-9])?步?$/,
@@ -421,16 +451,15 @@ export function connect(s, feedback, act) {
     fetch('./local-config', { cache: 'no-store' })
       .then((r) => r.json())
       .then((info) => {
+        if (!info.native) return
         local = info
-        for (const key of ['offline', 'native'])
-          if (info[key]) route.add(new Option(info[key], key))
-        if (!config && !dialog.open && info.offline) {
-          config = { route: 'offline', label: info.offline }
-          display()
-          message('已连接离线模型。可在模型设置切换到本机 LivsynDive。')
-        }
+        route.replaceChildren(new Option(info.native, 'native'))
+        config = { route: 'native', label: info.native, visual: true }
+        display()
+        if (dialog.open) fields()
+        message(info.status)
       })
       .catch(() => {})
   }
-  return { stop, clear }
+  return api
 }

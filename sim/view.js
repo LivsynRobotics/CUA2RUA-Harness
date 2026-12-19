@@ -28,7 +28,51 @@ function mesh(m, id) {
     }
     result.setAttribute(name, new T.BufferAttribute(buf, 3))
   }
+  if (m.mesh_texcoordadr[id] >= 0 && m.mesh_texcoordnum[id] > 0) {
+    const uv = new Float32Array(count * 2),
+      coords = m.mesh_texcoord,
+      indices = m.mesh_facetexcoord
+    const offset = m.mesh_texcoordadr[id]
+    for (let i = 0; i < count; i++) {
+      const src = (offset + indices[first + i]) * 2
+      uv[2 * i] = coords[src]
+      uv[2 * i + 1] = coords[src + 1]
+    }
+    result.setAttribute('uv', new T.BufferAttribute(uv, 2))
+  }
   return result
+}
+function wood(light) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 512
+  const g = canvas.getContext('2d')
+  g.fillStyle = light ? '#d5be9f' : '#86472e'
+  g.fillRect(0, 0, 1024, 512)
+  for (let y = 0; y < 512; y++) {
+    const shade =
+      Math.sin(y * 0.055) + 0.4 * Math.sin(y * 0.32) + 0.3 * Math.sin(y * 2.35)
+    g.fillStyle =
+      'rgba(' +
+      (shade > 0 ? '255,242,205' : '44,19,10') +
+      ',' +
+      0.045 * Math.abs(shade) +
+      ')'
+    g.fillRect(0, y, 1024, 1)
+    for (let i = 0; i < 18; i++) {
+      const x = ((i * 439 + y * 189) % 1080) - 65
+      g.fillStyle = 'rgba(40,15,0,0.032)'
+      g.fillRect(
+        x,
+        y + Math.sin(x / 105 + y / 31) * 1.3,
+        12 + 33 * (1 + Math.sin(i * y)),
+        0.8,
+      )
+    }
+  }
+  const t = new T.CanvasTexture(canvas)
+  t.colorSpace = T.SRGBColorSpace
+  return t
 }
 
 function geometry(m, i) {
@@ -119,14 +163,30 @@ export class View {
     })
     this.objects = []
     this.floor = checker()
+    this.woods = [wood(false), wood(true)]
+    this.scans = {}
   }
   async badge() {
     this.plaque = await new T.TextureLoader().loadAsync(
       new URL('plaque.png', import.meta.url).href,
     )
     this.plaque.colorSpace = T.SRGBColorSpace
+    await Promise.all(
+      ['akita_black_bowl', 'plate', 'cream_cheese'].map(async (n) => {
+        const t = await new T.TextureLoader().loadAsync(
+          new URL('../data/' + n + '.jpg', import.meta.url).href,
+        )
+        t.colorSpace = T.SRGBColorSpace
+        t.flipY = false
+        t.needsUpdate = true
+        this.scans['scan_' + n] = t
+      }),
+    )
   }
-  setModel(m) {
+  setModel(m, sim) {
+    this.bench = sim.task >= 10
+    this.scene.background.set(this.bench ? 0x767373 : 0x172335)
+    this.scene.fog.color.set(this.bench ? 0x726861 : 0x19283c)
     for (const { obj } of this.objects) {
       this.scene.remove(obj)
       obj.geometry.dispose()
@@ -159,6 +219,22 @@ export class View {
             ? this.plaque
             : null,
       )
+      if (this.bench) {
+        const label = sim.mj.mj_id2name(m, 5, i)
+        if (label === 'table_surface') {
+          mat.color.set(0xffffff)
+          mat.map = this.woods[Number(sim.task >= 12)]
+        }
+        if (label === 'lab_floor') {
+          mat.color.set(0x77716a)
+          mat.map = null
+        }
+        if (label && this.scans[label]) mat.map = this.scans[label]
+        if (label === 'scan_key' || label === 'scan_coin') {
+          mat.metalness = 0.32
+          mat.roughness = 0.37
+        }
+      }
       add(new T.Mesh(geometry(m, i), mat), i)
     }
     for (let i = 0; i < m.nsite; i++)

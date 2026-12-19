@@ -69,3 +69,37 @@ for (const task of [12, 13]) {
   )
 }
 console.log('14 scenes passed')
+import { parse, sample } from './program.js'
+for (const invalid of [
+  'fetch("secret")',
+  'up(181)',
+  'roll(7)',
+  'step(0)',
+  'reset(1)',
+  'while(true)',
+  'open();close()',
+])
+  assert.throws(() => parse(invalid))
+for (let i = 0; i < 14; i++) {
+  s.load(i)
+  const plan = parse(sample(s))
+  if ([0, 1, 10, 11, 12, 13].includes(i)) {
+    const feedback = new Feedback(
+      s,
+      { classList: { toggle() {} } },
+      { replaceChildren() {} },
+    )
+    for (const { action, n, stepMm } of plan) {
+      if (action === 'pose') continue
+      if (action === 'assert_held') {
+        assert(s.held)
+        continue
+      }
+      for (let j = 0; j < n; j++) feedback.apply({ action, stepMm })
+      assert(!s.blocked)
+    }
+    if (i === 1) assert(feedback.releaseOK())
+    else assert(feedback.output.textContent.startsWith('已达到'))
+  }
+}
+console.log('Terminal checks passed')

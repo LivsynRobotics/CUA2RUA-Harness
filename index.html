@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>C2R MuJoCo</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="teleop.css?v=4" />
+    <link rel="stylesheet" href="teleop.css?v=5" />
+    <link rel="stylesheet" href="studio.css?v=5" />
   </head>
   <body>
     <div id="boot" role="status">
       <div>
-        <img class="brand" src="sim/livsyn.png?v=4" alt="Livsyn 灵生" />
+        <img class="brand" src="sim/livsyn.png?v=5" alt="Livsyn 灵生" />
         <h1>C2R · MuJoCo</h1>
         <p id="activity">加载仿真引擎和 14 个场景…</p>
         <a href="" hidden>重新加载</a>　<a href="./classic.html">经典版</a>
@@ -19,6 +20,37 @@
     <div class="workspace" inert>
       <!-- Left: 6 Clean Camera Views (2 x 3) -->
       <main>
+        <section id="episode" hidden>
+          <header class="row">
+            <b id="ep-title"></b><small id="ep-id"></small>
+          </header>
+          <div id="views"></div>
+          <section id="preview-data">
+            <div class="row">
+              <button class="chip-btn" id="play">▶ 播放</button
+              ><button class="chip-btn" id="prev" title="上一帧">‹</button>
+              <button class="chip-btn" id="next" title="下一帧">›</button>
+              <input
+                type="range"
+                id="scrub"
+                min="0"
+                value="0"
+                aria-label="示教帧"
+              />
+              <code id="frame"></code
+              ><select id="speed" aria-label="回放速度">
+                <option value=".25">¼×</option>
+                <option value=".5">½×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+            <div class="graph">
+              <canvas id="trace"></canvas><i id="cursor"></i>
+            </div>
+            <div class="sample"><b id="dims"></b><code id="sample"></code></div>
+          </section>
+        </section>
         <section class="cam-grid-6" id="cam-grid">
           <article class="cam-card" data-cam-card="front">
             <header class="card-head">
@@ -151,6 +183,7 @@
           <div id="messages" role="log"></div>
           <form id="chat">
             <select aria-label="对话模式" id="mode">
+              <option value="code">写代码</option>
               <option value="ask">问答</option>
               <option value="act">操作</option>
               <option value="run">连续操作</option>
@@ -167,10 +200,10 @@
           </form>
         </section>
       </main>
-      <aside class="right-col">
+      <aside class="right-col" id="workspace-panel">
         <section class="brand-card">
           <div class="brand-pill">
-            <img src="sim/livsyn.png?v=4" alt="LIVSYN 灵生" draggable="false" />
+            <img src="sim/livsyn.png?v=5" alt="LIVSYN 灵生" draggable="false" />
           </div>
         </section>
         <section class="ctrl-card">
@@ -184,17 +217,127 @@
             <button class="chip-btn" id="btn-reset">重置</button>
           </header>
           <div id="bench" hidden>
-            <a id="source" target="_blank" rel="noopener noreferrer"></a
+            <button class="chip-btn" id="practice">切换到仿真</button
+            ><a id="source" target="_blank" rel="noopener noreferrer"></a
             ><button class="chip-btn" id="demo">重置并演示 ▷</button>
           </div>
-          <p id="goal"></p>
-          <div id="angles"></div>
-          <output id="pose" aria-live="polite"></output>
-          <output id="feedback" aria-live="polite"></output>
-          <div id="operator"></div>
+          <p id="episode-label" hidden></p>
+          <div id="sim-info">
+            <p id="goal"></p>
+            <div id="angles"></div>
+            <output id="pose" aria-live="polite"></output>
+            <output id="feedback" aria-live="polite"></output>
+            <div id="operator"></div>
+          </div>
         </section>
 
-        <section class="ctrl-card">
+        <nav class="switch">
+          <button data-tab="rua" class="active">RUA 遥操作</button
+          ><button data-tab="cua">CUA 终端</button
+          ><button data-tab="teach">示教轨迹</button>
+        </nav>
+        <section id="signals" class="ctrl-card">
+          <b>逐帧动作</b>
+          <div id="channels"></div>
+          <small
+            >回放模式 · 各通道按自身峰值显示。手动操作和终端运行将切换至独立的
+            Panda 练习场景。</small
+          ><button class="primary" id="ep-switch">进入 MuJoCo 练习 →</button>
+        </section>
+        <section data-pane="cua" hidden class="pane terminal">
+          <header class="row">
+            <b>›_ SIM TERMINAL</b
+            ><button class="chip-btn" id="example">载入示例</button>
+          </header>
+          <textarea
+            spellcheck="false"
+            id="editor"
+            aria-label="仿真代码"
+            maxlength="8000"
+          ></textarea>
+          <div class="row">
+            <button class="chip-btn" id="write-code">让灵生写代码</button
+            ><button class="primary" id="run-code">运行 ▷</button>
+          </div>
+          <pre id="term-log" role="log">&gt; 就绪 · ⌘ / Ctrl + Enter 运行</pre>
+          <details>
+            <summary>仿真语法</summary>
+            <p>
+              每行一次调用。平移使用步数，旋转使用 3°
+              的整数倍。仅在当前仿真中运行。
+            </p>
+            <code
+              >reset() step(20) pose() right(1) left(1) up(1) down(1) forward(1)
+              backward(1) roll(-3) pitch(6) yaw(3) open() close()
+              assert_held()</code
+            >
+          </details>
+        </section>
+        <section data-pane="teach" hidden class="pane teaching">
+          <header class="row">
+            <b>示教轨迹</b
+            ><button class="chip-btn" id="capture-demo" hidden>
+              引用当前示教</button
+            ><button id="clear-teach" class="chip-btn">清空</button>
+          </header>
+          <label
+            >文字<textarea
+              id="teach-text"
+              maxlength="3000"
+              placeholder="粘贴任务描述或逐行仿真代码"
+            ></textarea>
+          </label>
+          <div class="slot">
+            <div class="row">
+              <b>图片</b><button id="del-image" class="chip-btn">移除</button>
+            </div>
+            <div
+              class="drop"
+              id="drop-image"
+              tabindex="0"
+              aria-label="粘贴图片"
+            >
+              <span id="hint-image">粘贴、拖入或选择图片</span>
+              <input type="file" id="file-image" hidden accept="image/*" /><img
+                id="preview-image"
+                hidden
+                alt="图片示教"
+              />
+            </div>
+          </div>
+          <div class="slot">
+            <div class="row">
+              <b>视频</b><button id="del-video" class="chip-btn">移除</button>
+            </div>
+            <div
+              class="drop"
+              id="drop-video"
+              tabindex="0"
+              aria-label="粘贴视频"
+            >
+              <span id="hint-video">粘贴、拖入或选择视频</span>
+              <input
+                type="file"
+                id="file-video"
+                hidden
+                accept="video/*"
+              /><video
+                controls
+                muted
+                playsinline
+                hidden
+                id="preview-video"
+              ></video>
+            </div>
+          </div>
+          <small
+            >生成时将文字、图片及视频的 6
+            个采样帧发给当前模型。纯控制代码可直接导入。</small
+          >
+          <button id="from-teach" class="primary">生成代码到终端</button
+          ><output id="teach-status"></output>
+        </section>
+        <section data-pane="rua" class="ctrl-card">
           <header class="ctrl-head">
             <b>夹爪</b>
             <span class="accent" id="grip-state">闭合</span>
@@ -205,7 +348,7 @@
           </div>
         </section>
 
-        <section class="ctrl-card arm-card">
+        <section data-pane="rua" class="ctrl-card arm-card">
           <header class="ctrl-head">
             <b>机械臂</b>
             <button class="step-badge" id="step-toggle">
@@ -289,6 +432,6 @@
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=4"></script>
+    <script type="module" src="./teleop.js?v=5"></script>
   </body>
 </html>
