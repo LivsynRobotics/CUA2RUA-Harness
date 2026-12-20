@@ -630,3 +630,17 @@ button:disabled {
 #capture-state {
   white-space: nowrap;
 }
+
+#cam-grid.dual:not(.expanded) {
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr);
+  grid-template-rows: repeat(2,minmax(0,1fr));
+}
+#cam-grid.dual .cam-body canvas { object-fit: contain; background: #070c11 }
+#cam-grid.dual:not(.expanded) .cam-card:first-child { grid-row: 1 / 3 }
+#cam-grid.dual .cam-card:nth-child(n+4) { display:none }
+#dual-controls:not([hidden]) { display:flex; flex-wrap:wrap; gap:5px; padding:0 10px 9px }
+#dual-controls [aria-pressed="true"] { color:#68d5ff; background:#143753; border-color:#338ab1 }
+@media (max-width:680px) {
+  #cam-grid.dual:not(.expanded) { grid-template-columns:repeat(2,1fr); grid-template-rows:2fr 1fr }
+  #cam-grid.dual:not(.expanded) .cam-card:first-child { grid-area:1/1/2/3 }
+}

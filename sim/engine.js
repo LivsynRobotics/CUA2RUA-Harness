@@ -1,3 +1,4 @@
+import { DualKey, keyScene, keyXML } from './key.js?v=12'
 import load from './mujoco.js'
 
 async function unpack(name) {
@@ -19,15 +20,21 @@ export async function init() {
   const { manifest, files } = JSON.parse(
     new TextDecoder().decode(raw.subarray(4, start)),
   )
-  manifest[0].goal = '将刀尖移到筒口上方，张开夹爪。落在筒内即可，不用对准正中心或降到指定高度。'
-  manifest[10].goal = 'Panda 单臂练习从已夹住钥匙开始。先在高处调整滚转、俯仰和偏航，对准斜锁孔，下降插入后再张开。按松手时的位置与姿态判定，不含换手或插入后转锁。'
-  manifest[11].goal = 'Panda 单臂练习从已夹住硬币开始。先在高处调整滚转、俯仰和偏航，对准斜槽，下降后再张开。按松手时的位置与姿态判定。'
+  manifest[0].goal =
+    '将刀尖移到筒口上方，张开夹爪。落在筒内即可，不用对准正中心或降到指定高度。'
+  Object.assign(manifest[10], keyScene)
+  manifest[11].goal =
+    'Panda 单臂练习从已夹住硬币开始。先在高处调整滚转、俯仰和偏航，对准斜槽，下降后再张开。按松手时的位置与姿态判定。'
   for (const [name, len] of files) {
     const path = '/assets/' + name
     mj.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
     mj.FS.writeFile(path, raw.subarray(start, start + len), { canOwn: true })
     start += len
   }
+  mj.FS.writeFile(
+    '/assets/' + manifest[10].xml_path,
+    new TextEncoder().encode(keyXML),
+  )
   return new Teleop(mj, manifest)
 }
 
@@ -109,6 +116,7 @@ export class Teleop {
         jr: new mj.DoubleBuffer(3 * m.nv),
       })
       const body = (name) => mj.mj_name2id(m, 1, name)
+      this.key = null
       if (task === 0) {
         const wall = mj.mj_name2id(m, 5, 'cup_col_wall_0') * 3
         const floor = mj.mj_name2id(m, 5, 'cup_col_base') * 3
@@ -145,6 +153,10 @@ export class Teleop {
         }
     }
     const { m, d } = this
+    if (task === 10) {
+      this.key = new DualKey(this)
+      return
+    }
     mj.mj_resetDataKeyframe(m, d, 0)
     mj.mj_forward(m, d)
     this.target = [...this.position(this.hand), 0, 0, 0]
@@ -307,6 +319,8 @@ export class Teleop {
       return
     }
     const { mj, m, d } = this
+    if (this.key) return this.key.action(action)
+    if (['left_arm', 'right_arm', 'handover'].includes(action)) return
     this.blocked = false
     if (action === 'open' || action === 'close') {
       this.gripperMode = action

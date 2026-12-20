@@ -12,7 +12,7 @@ global.fetch = async (url) => new Response(fs.readFileSync(url))
 const s = await init()
 assert.equal(s.scenes.length, 14)
 assert.doesNotMatch(controls, /螺丝刀|无需下降|质检|交接|钥匙|硬币/)
-assert.match(s.scenes[10].goal, /已夹住钥匙.*下降插入后再张开/)
+assert.match(s.scenes[10].goal, /夹起.*交接.*插到底.*顺时针/)
 assert.match(s.scenes[11].goal, /已夹住硬币/)
 assert.doesNotMatch(s.scenes[10].goal, /螺丝刀|无需下降|硬币/)
 
@@ -32,27 +32,74 @@ function drop(right, backward, down, expected) {
   ])
     for (let i = 0; i < count; i++) f.apply({ action })
   assert.equal(s.held, false)
-  assert.equal(f.output.textContent.startsWith('已完成'), expected,
-    [right, backward, down, f.output.textContent].join(' '))
+  assert.equal(
+    f.output.textContent.startsWith('已完成'),
+    expected,
+    [right, backward, down, f.output.textContent].join(' '),
+  )
 }
 s.load(0)
-assert(Math.abs(s.cup.radius - 0.0397) < 0.0001, 'Keep the original cup diameter')
-for (let r = 7; r <= 9; r++)
-  for (let b = 3; b <= 5; b++) drop(r, b, 0, true)
+assert(
+  Math.abs(s.cup.radius - 0.0397) < 0.0001,
+  'Keep the original cup diameter',
+)
+for (let r = 7; r <= 9; r++) for (let b = 3; b <= 5; b++) drop(r, b, 0, true)
 // Rim contacts can deflect the bit into the cup. Count the actual outcome.
-for (const [r, b] of [[6, 4], [10, 4], [8, 2], [8, 6]]) drop(r, b, 0, true)
+for (const [r, b] of [
+  [6, 4],
+  [10, 4],
+  [8, 2],
+  [8, 6],
+])
+  drop(r, b, 0, true)
 for (const down of [-6, 4, 6]) drop(8, 4, down, true)
 drop(0, 0, 0, false)
 drop(2, 4, 0, false)
 drop(6, 2, 0, false)
-console.log('Scene 01 passed 9 overhead drops, 4 rim drops, 3 other heights and 3 misses')
+console.log(
+  'Scene 01 passed 9 overhead drops, 4 rim drops, 3 other heights and 3 misses',
+)
 
 for (let i = 0; i < 10; i++) {
   s.load(i)
   s.action({ action: 'right' })
   assert(s.wrist().every(Number.isFinite))
 }
-for (const task of [10, 11])
+function keyRun(code) {
+  s.load(10)
+  s.stepMm = 20
+  const f = new Feedback(
+    s,
+    { classList: { toggle() {} } },
+    { replaceChildren() {} },
+  )
+  assert.equal(s.held, false)
+  for (const op of parse(code.split(' ').join('\n'))) {
+    for (let i = 0; i < op.n; i++) {
+      f.apply(op)
+      while (s.key.motion) s.key.advance()
+      assert(s.d.qpos.every(Number.isFinite))
+    }
+  }
+  return s.key
+}
+const grab = 'left(7) forward(3) down(5) close()'
+const receive = grab + ' up(8) handover()'
+const insert = receive + ' left(9) down(5)'
+assert(!keyRun('close() handover()').transferred)
+assert(!keyRun(grab + ' handover()').transferred)
+assert(keyRun(grab + ' up(4) open()').failed)
+assert(keyRun(receive).transferred)
+assert(!keyRun(receive + ' yaw(-60) left(9) down(5)').done)
+assert(!keyRun(receive + ' left(8) down(5) yaw(-60)').done)
+assert(keyRun(insert).seated)
+assert(keyRun(insert + ' open()').failed)
+assert(!keyRun(insert + ' yaw(60)').done)
+assert(keyRun(insert + ' yaw(-60)').done)
+console.log(
+  'Dual key pickup, handover, insertion, turn and failed attempts passed',
+)
+for (const task of [11])
   for (const omit of ['all', 'roll', 'pitch', 'yaw', 'none']) {
     s.load(task)
     const f = new Feedback(

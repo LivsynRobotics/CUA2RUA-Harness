@@ -10,6 +10,7 @@ const demonstrations = [
 const $ = (id) => document.getElementById(id)
 const titles = ['插入并转动钥匙', '存钱罐投币', '黑碗放盘', '奶酪入碗']
 export function episodes(sim, redraw) {
+  let lesson = false
   let recording,
     track = [],
     generation = 0,
@@ -59,21 +60,30 @@ export function episodes(sim, redraw) {
     $('practice').textContent = show ? '切换到仿真' : '查看原始示教'
     $('practice').classList.toggle('active', show)
     $('practice').hidden = sim.task < 10
+    $('key-lesson').hidden = show || !sim.key
+    if (sim.key && !show) $('practice').textContent = 'ARX 原片'
     const scene = sim.scenes[sim.task]
-    const reference = demonstrations[sim.task - 10]
+    const reference = lesson
+      ? 'C2R 双臂仿真示教 · ' + scene.goal
+      : demonstrations[sim.task - 10]
     $('episode-label').hidden = !show
     $('episode-label').textContent = show
-      ? reference + ' 原始回放仅供观察。'
+      ? reference + (lesson ? ' 录像仅供观察。' : ' 原始回放仅供观察。')
       : ''
     $('control-guide').textContent = [
       show ? reference : '当前练习 · ' + scene.name,
-      ...(show ? ['回放只供观察。运行代码将切换到独立的 Panda 单臂练习。'] : []),
-      scene.goal,
+      ...(show ? ['回放只供观察。运行代码将切换到对应的仿真练习。'] : []),
+      ...(sim.key
+        ? [
+            '右臂 right_arm()，左臂 left_arm()。默认右臂，下降时夹爪自动朝下。对准钥匙，夹住后抬高，，handover() 辅助换手并将钥匙立起，自动切到左臂。插到底再用负偏航顺时针转锁。',
+          ]
+        : []),
+      ...(show && lesson ? [] : [scene.goal]),
       '',
       controls,
     ].join('\n')
     $('sim-info').hidden = show
-    $('source').textContent = show ? '数据集 ↗' : '任务定义 ↗'
+    $('source').textContent = show && !lesson ? '数据集 ↗' : '任务定义 ↗'
     $('source').href = show
       ? recording?.source || sim.scenes[sim.task].source
       : sim.scenes[sim.task].source || '#'
@@ -90,7 +100,8 @@ export function episodes(sim, redraw) {
       redraw()
     }
   }
-  async function select() {
+  async function select(practiceDemo = false, original = false) {
+    lesson = practiceDemo && sim.task === 10
     pause()
     const token = ++generation
     const i = sim.task
@@ -103,24 +114,30 @@ export function episodes(sim, redraw) {
     master = null
     $('views').replaceChildren()
     $('views').className = ''
-    mode(i >= 10)
-    if (i < 10) return
+    const show = i > 10 || (i === 10 && (lesson || original))
+    mode(show)
+    if (!show) return
     panel.classList.add('loading')
-    $('ep-title').textContent = '载入原始示教…'
+    $('ep-title').textContent = '载入示教…'
     slider.value = 0
     $('episode-label').title = ''
     $('preview-data').inert = true
     $('ep-id').textContent = ''
     try {
-      const res = await fetch('./data/' + i + '-rgb.json')
+      const file = lesson ? 'key-practice' : i
+      const res = await fetch('./data/' + file + '-rgb.json')
       if (!res.ok) throw Error()
       const data = await res.json()
       if (token !== generation) return
       recording = data
       $('episode-label').title = data.instruction
-      if (live()) $('source').href = data.source
+      if (live()) $('source').href = data.source || sim.scenes[i].source
       $('ep-title').textContent =
-        (i < 12 ? 'RoboDojo  /  ARX X5' : 'LIBERO Goal  /  Panda') +
+        (lesson
+          ? 'C2R  /  双臂仿真示教'
+          : i < 12
+            ? 'RoboDojo  /  ARX X5'
+            : 'LIBERO Goal  /  Panda') +
         '   ·   ' +
         titles[i - 10]
       $('ep-id').textContent =
@@ -139,7 +156,7 @@ export function episodes(sim, redraw) {
         v.muted = true
         v.playsInline = true
         v.preload = 'auto'
-        v.src = './data/' + i + '-' + k + '.mp4'
+        v.src = './data/' + file + '-' + k + '.mp4'
         const tag = document.createElement('span')
         tag.textContent = label + '　⛶'
         container.append(v, tag)

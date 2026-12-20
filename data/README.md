@@ -14,3 +14,5 @@ The RGB viewer uses the recordings and the *-rgb.json metadata files without the
 ## C2R practice demonstrations
 
 Files `c2r-0.mp4` through `c2r-9.mp4` show local C2R simulator runs rendered with the browser's MuJoCo controller and Three.js camera at 10 fps. The videos include pauses for viewing. Each run passed the corresponding in-app completion or release check. The sorting recording shows the green lane, the handoff includes confirmation, and the corridor run shows a clear route. These are simulation demonstrations, separate from the four dataset recordings above.
+
+The three `key-practice-*.mp4` clips show the head and both wrist views of the same successful C2R dual-arm practice sequence at 10 fps. The teaching pack for scene 11 uses that head clip, its first and last frames, and the practice instruction. The `10-*.mp4` files retain the original RoboDojo recordings for comparison.

@@ -1,3 +1,4 @@
+import { Pair } from './arms.js?v=12'
 const T = THREE
 const poses = {
   front: [0.3, -0.13, 0.16, 1.34, 90, -14],
@@ -184,6 +185,8 @@ export class View {
     )
   }
   setModel(m, sim) {
+    this.pair?.dispose()
+    this.pair = sim.key ? new Pair(this.scene, sim) : null
     this.bench = sim.task >= 10
     this.scene.background.set(this.bench ? 0x767373 : 0x172335)
     this.scene.fog.color.set(this.bench ? 0x726861 : 0x19283c)
@@ -250,6 +253,7 @@ export class View {
       }
   }
   sync(d) {
+    this.pair?.update(d)
     for (const { obj, i, site } of this.objects) {
       const r = (site ? d.site_xmat : d.geom_xmat).subarray(i * 9)
       const p = (site ? d.site_xpos : d.geom_xpos).subarray(i * 3)
@@ -294,9 +298,14 @@ export class View {
   }
   draw(canvas, name, depth) {
     const { camera, renderer, scene } = this
-    const w = canvas.clientWidth,
+    let w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
+    const dualView = this.pair && ['front', 'top', 'left'].includes(name)
+    if (dualView) {
+      w = Math.min(w, (h * 4) / 3)
+      h = (w * 3) / 4
+    }
     const scale = Math.min(devicePixelRatio, 2, 1920 / w, 1200 / h)
     const W = Math.round(w * scale),
       H = Math.round(h * scale)
@@ -321,13 +330,15 @@ export class View {
         ) *
         180) /
       Math.PI
-    camera.updateProjectionMatrix()
+    camera.up.set(0, 0, 1)
     camera.position.set(
       x - d * Math.cos(a) * Math.cos(e),
       y - d * Math.sin(a) * Math.cos(e),
       z - d * Math.sin(e),
     )
     camera.lookAt(x, y, z)
+    if (dualView) this.pair.camera(camera, name)
+    camera.updateProjectionMatrix()
     scene.overrideMaterial = depth ? this.depth : null
     if (!depth && this.dirty) {
       renderer.shadowMap.needsUpdate = true

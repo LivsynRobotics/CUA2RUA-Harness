@@ -1,4 +1,4 @@
-import { observe, inputs } from './screen.js?v=8'
+import { observe, inputs } from './screen.js?v=12'
 import { controls } from './guide.js?v=11'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -296,7 +296,7 @@ export function connect(stopTerminal) {
         if (outcome.startsWith('未') || outcome.startsWith('请'))
           message(outcome)
         // Wait for the same disabled editor a human sees, never inspect the simulation.
-        while ($('editor').readOnly) {
+        while ($('editor').readOnly || document.getElementById('dual-controls').getAttribute('aria-busy')==='true') {
           signal.throwIfAborted()
           status('等待终端')
           await wait(180)

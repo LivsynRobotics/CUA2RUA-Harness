@@ -6,7 +6,7 @@
     <title>C2R MuJoCo</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="teleop.css?v=8" />
-    <link rel="stylesheet" href="studio.css?v=11" />
+    <link rel="stylesheet" href="studio.css?v=12" />
   </head>
   <body>
     <div id="boot" role="status">
@@ -208,11 +208,16 @@
           </header>
           <div id="bench" hidden>
             <button class="chip-btn" id="practice">切换到仿真</button
-            ><a id="source" target="_blank" rel="noopener noreferrer"></a>
+            ><button id="key-lesson" class="chip-btn" hidden>仿真示教</button><a id="source" target="_blank" rel="noopener noreferrer"></a>
           </div>
           <p id="episode-label" hidden></p>
           <div id="sim-info">
             <p id="goal"></p>
+            <div id="dual-controls" hidden>
+              <button class="chip-btn" data-act="right_arm">右臂</button>
+              <button class="chip-btn" data-act="left_arm">左臂</button>
+              <button class="chip-btn" data-act="handover">辅助交接 · handover()</button>
+            </div>
 
             <output id="feedback" aria-live="polite"></output>
             <div id="operator"></div>
@@ -225,7 +230,7 @@
           ><button data-tab="teach">示教轨迹</button>
         </nav>
         <aside id="signals">
-          <span>原始回放中 · 点击任一动作将切换到单臂 Panda 仿真并执行。</span>
+          <span>回放中 · 点击任一动作将切换到对应的仿真练习并执行。</span>
           <button class="chip-btn" id="ep-switch">进入仿真 →</button>
         </aside>
         <section data-pane="cua" hidden class="pane terminal">
@@ -253,7 +258,7 @@
         <section data-pane="teach" hidden class="pane teaching">
           <header class="row">
             <b>示教轨迹</b
-            ><a href="./data/C2R-teaching.zip?v=11" download>下载示教素材 ↓</a
+            ><a href="./data/C2R-teaching.zip?v=12" download>下载示教素材 ↓</a
             ><button id="clear-teach" class="chip-btn">清空</button>
           </header>
           <div id="drop-zone">
@@ -389,6 +394,6 @@
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=11"></script>
+    <script type="module" src="./teleop.js?v=12"></script>
   </body>
 </html>

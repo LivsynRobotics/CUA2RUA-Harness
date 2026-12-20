@@ -16,7 +16,11 @@ export function parse(source) {
     let [, action, arg] = match,
       n = Number(arg ?? 1),
       stepMm
-    if (['reset', 'open', 'close'].includes(action)) {
+    if (
+      ['reset', 'open', 'close', 'left_arm', 'right_arm', 'handover'].includes(
+        action,
+      )
+    ) {
       if (arg !== undefined) fail()
     } else if (action === 'step') {
       if (![10, 20, 40].includes(n)) fail()

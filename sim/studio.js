@@ -1,4 +1,4 @@
-import { parse } from './program.js?v=8'
+import { parse } from './program.js?v=12'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 function loaded(el, event) {
@@ -279,7 +279,11 @@ export function studio(s, feedback, act, ep) {
         for (let i = 0; i < n; i++) {
           await until(() => feedback.paused, '有人进入通道，等待确认离开')
           signal.throwIfAborted()
-          act({ action })
+          if (['left_arm', 'right_arm', 'handover'].includes(action) && !s.key)
+            throw Error('该指令只用于双臂练习')
+          await act({ action })
+          if (action === 'handover' && !s.key?.transferred)
+            throw Error($('feedback').textContent)
           if (s.blocked) throw Error('移动受阻，已停止')
           if (action === 'open' && $('feedback').classList.contains('failed'))
             throw Error($('feedback').textContent)

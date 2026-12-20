@@ -82,8 +82,11 @@ export class Feedback {
     const cup = s.cup
     const [cx, cy, cz] = s.position(cup.body)
     const [x, y, z] = s.position(s.item)
-    return Math.hypot(x - cx, y - cy) < cup.radius &&
-      z - cz >= cup.floor - 0.004 && z - cz < cup.rim
+    return (
+      Math.hypot(x - cx, y - cy) < cup.radius &&
+      z - cz >= cup.floor - 0.004 &&
+      z - cz < cup.rim
+    )
   }
   // Other exercises retain their release-time checks in metres.
   releaseOK() {
@@ -108,7 +111,6 @@ export class Feedback {
         return dist <= 0.025 && Math.abs(z - 0.12) <= 0.015
       case 9:
         return dist <= 0.03 && z <= 0.03
-      case 10:
       case 11:
         return s.aligned()
       case 12:
@@ -121,6 +123,11 @@ export class Feedback {
   }
   apply(payload) {
     const s = this.sim
+    if (s.key && !['reset', 'load_task'].includes(payload.action)) {
+      s.action(payload)
+      this.message(s.key.message, s.key.failed)
+      return
+    }
     const releasing = payload.action === 'open' && s.held
     let ok = releasing && s.task !== 0 && this.releaseOK()
     if (payload.action !== 'set_step')
@@ -171,7 +178,9 @@ export class Feedback {
       if (s.task === 0) {
         const landed = this.inCup()
         this.message(
-          landed ? '已完成 · 螺丝刀已落入筒内' : '未入筒 · 重置后对准筒口上方再松手',
+          landed
+            ? '已完成 · 螺丝刀已落入筒内'
+            : '未入筒 · 重置后对准筒口上方再松手',
           !landed,
         )
         return

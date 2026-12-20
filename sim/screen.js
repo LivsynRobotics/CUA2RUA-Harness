@@ -49,8 +49,15 @@ export function observe(signal) {
       // Composite only the visible RGB surfaces at the same display coordinates.
       for (const camera of root.querySelectorAll('.cam-body canvas')) {
         const r = camera.getBoundingClientRect()
-        if (r.width && r.height)
-          ctx.drawImage(
+        if (!r.width || !r.height) continue
+        if (getComputedStyle(camera).objectFit === 'contain') {
+          const fit = Math.min(r.width/camera.width,r.height/camera.height)
+          r.x += (r.width-camera.width*fit)/2
+          r.y += (r.height-camera.height*fit)/2
+          r.width = camera.width*fit
+          r.height = camera.height*fit
+        }
+        ctx.drawImage(
             camera,
             (r.x * canvas.width) / w,
             (r.y * canvas.height) / h,
@@ -139,7 +146,7 @@ export function observe(signal) {
 
 // Coordinates are chosen by the model, never looked up by label or selector.
 const allowed =
-  '[data-act],[data-tab],[data-expand],#step-toggle,#btn-reset,#practice,#ep-switch,#editor,#run-code,#erase,.terminal summary,#play,#next,#prev,.stream,#film img,#bookends img,#zoom-frame'
+  '[data-act],[data-tab],[data-expand],#step-toggle,#btn-reset,#practice,#key-lesson,#ep-switch,#editor,#run-code,#erase,.terminal summary,#play,#next,#prev,.stream,#film img,#bookends img,#zoom-frame'
 export function inputs() {
   let focused = null
   const pointer = $('pointer')

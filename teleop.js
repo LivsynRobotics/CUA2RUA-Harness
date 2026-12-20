@@ -1,11 +1,11 @@
-import { episodes } from './sim/episodes.js?v=11'
-import { studio } from './sim/studio.js?v=11'
+import { episodes } from './sim/episodes.js?v=12'
+import { studio } from './sim/studio.js?v=12'
 let ep, tools
-import { connect } from './sim/dive-web.js?v=11'
+import { connect } from './sim/dive-web.js?v=12'
 let dive
-import { Feedback } from './sim/feedback.js?v=10'
-import { init } from './sim/engine.js?v=11'
-import { View } from './sim/view.js?v=8'
+import { Feedback } from './sim/feedback.js?v=12'
+import { init } from './sim/engine.js?v=12'
+import { View } from './sim/view.js?v=12'
 const $ = (s) => document.querySelector(s)
 const all = (s) => document.querySelectorAll(s)
 
@@ -47,6 +47,14 @@ function applyStatus(st) {
     $('#source').href = meta.source
   }
   $('#goal').textContent = meta.goal
+  $('#dual-controls').hidden = !st.key
+  if (st.key) {
+    for (const [i, arm] of ['left_arm', 'right_arm'].entries())
+      $('[data-act="' + arm + '"]').setAttribute(
+        'aria-pressed',
+        String(st.key.active === i),
+      )
+  }
   $('#step-toggle').textContent =
     `平移 ${Math.round(st.stepMm)}mm · 旋转 ${Math.round(st.rotDeg)}°`
 }
@@ -61,6 +69,11 @@ function error(e) {
   $('#boot a').hidden = false
 }
 function sendAction(payload, auto = false) {
+  if (
+    sim?.key?.motion &&
+    !['reset', 'load_task', 'open'].includes(payload.action)
+  )
+    return
   if (!auto) tools?.stop()
   if (payload.action === 'set_step')
     stepIdx = stepOptions.indexOf(payload.stepMm)
@@ -74,17 +87,32 @@ function sendAction(payload, auto = false) {
       view.freeHome =
         sim.task < 10
           ? null
-          : sim.task < 12
-            ? [0.39, -0.16, 0.22, 0.56, 68, -24]
-            : [0.38, -0.16, 0.09, 0.55, 74, -37]
+          : sim.key
+            ? [0, -0.1, 0.09, 1.04, 75, -36]
+            : sim.task < 12
+              ? [0.39, -0.16, 0.22, 0.56, 68, -24]
+              : [0.38, -0.16, 0.09, 0.55, 74, -37]
       view.move({ home: true })
     }
-    if (old !== sim.task) view.setModel(sim.m, sim)
+    if (old !== sim.task) {
+      if (expandedCam) $('[data-expand="' + expandedCam + '"]').click()
+      $('#cam-grid').classList.toggle('dual', !!sim.key)
+      const labels = sim.key
+        ? ['头部', '左腕', '右腕']
+        : ['前视', '俯视', '左视']
+      labels.forEach((label, i) => {
+        const card = $('[data-cam-card="' + CAMS[i] + '"]')
+        card.querySelector('.cam-title').lastChild.textContent = label
+        card.querySelector('canvas').setAttribute('aria-label', label)
+      })
+      view.setModel(sim.m, sim)
+    }
     if (payload.action === 'load_task') {
       $('#scene-select').value = String(sim.task)
       tools.reset()
       ep.select()
     }
+    if (sim.key?.motion) return animateTransfer(sim.key)
     applyStatus(sim)
     if (payload.action !== 'set_step') {
       view.sync(sim.d)
@@ -93,6 +121,18 @@ function sendAction(payload, auto = false) {
   } catch (e) {
     error(e)
   }
+}
+async function animateTransfer(key) {
+  $('#dual-controls').setAttribute('aria-busy', 'true')
+  while (key === sim.key && key.motion) {
+    key.advance()
+    feedback.message(key.message, key.failed)
+    applyStatus(sim)
+    view.sync(sim.d)
+    refreshAll()
+    await new Promise((resolve) => setTimeout(resolve, 42))
+  }
+  if (!sim.key?.motion) $('#dual-controls').removeAttribute('aria-busy')
 }
 let frame
 function queueFreeCamera(delta) {
@@ -223,9 +263,14 @@ try {
   ep = episodes(sim, refreshAll)
   tools = studio(sim, feedback, (p) => sendAction(p, true), ep)
   dive = connect(tools.stop)
+  $('#key-lesson').onclick = () => {
+    tools.stop()
+    ep.select(true)
+  }
   $('#practice').onclick = () => {
     tools.stop()
-    ep.mode(!ep.live())
+    if (sim.key && !ep.live()) ep.select(false, true)
+    else ep.mode(!ep.live())
   }
   ep.select()
   ready = true
