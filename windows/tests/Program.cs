@@ -48,6 +48,28 @@ try
     throw new Exception("Cancellation failed");
 }
 catch (OperationCanceledException) { checks++; }
+var multiline = """{"action":"type","text":"step(10)\nbackward(1)","reason":"调整","demo_summary":"夹住钥匙"}""";
+Reject(() => Step.Parse(multiline, true));
+var sim = Step.Parse(multiline, true, true);
+Check(sim?.Text == "step(10)\nbackward(1)" && sim.Summary == "夹住钥匙");
+Reject(() => Step.Parse("""{"action":"key","text":"tab","reason":"test"}""", true, true));
+Reject(() => Step.Parse("""{"action":"shell","text":"exit","reason":"test"}""", true, true));
+Check(Step.Parse(multiline, false, true) == null);
+var refs = Enumerable.Range(0, 8).Select(i => ($"ref{i}", new byte[] { (byte)i })).ToList();
+foreach (string path in new[] { "messages", "responses", "chat/completions" })
+{
+    var route = Agent.Endpoint("https://example.com/v1/" + path);
+    Check(route.AbsolutePath == "/v1/" + path);
+    var mock = new Vision(path);
+    using var vision = new HttpClient(mock);
+    async Task<string> Send(bool watch, bool follow, bool act) =>
+        await Agent.Ask(route, "test", "model", "goal", watch ? new byte[] { 8 } : null,
+            follow ? new() { "clicked" } : new(), act, CancellationToken.None, vision, "static guide", refs);
+    Check(await Send(true, false, true) == "done" && mock.Pictures == 9 && mock.Control);
+    Check(await Send(true, true, true) == "done" && mock.Pictures == 1 && mock.Control);
+    Check(await Send(true, false, false) == "done" && mock.Pictures == 9 && !mock.Control);
+    Check(await Send(false, false, false) == "done" && mock.Pictures == 0 && !mock.Control);
+}
 Console.WriteLine($"PASS: {checks} Windows agent checks");
 
 sealed class Mock : HttpMessageHandler
@@ -64,6 +86,42 @@ sealed class Mock : HttpMessageHandler
         return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
         {
             Content = new StringContent(JsonSerializer.Serialize(new { choices = new[] { new { message = new { content = answer } } } }))
+        };
+    }
+}
+
+sealed class Vision(string path) : HttpMessageHandler
+{
+    public int Pictures;
+    public bool Control;
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        bool claude = path == "messages", responses = path == "responses";
+        if (claude ? request.Headers.GetValues("x-api-key").Single() != "test" :
+            request.Headers.Authorization?.Parameter != "test") throw new Exception("Auth");
+        using var doc = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
+        var root = doc.RootElement;
+        var entries = root.GetProperty(responses ? "input" : "messages");
+        var system = claude ? root.GetProperty("system") : responses ? root.GetProperty("instructions")
+            : entries[0].GetProperty("content");
+        Control = system.GetString()!.Contains("static guide");
+        var content = entries[entries.GetArrayLength() - 1].GetProperty("content").EnumerateArray().ToArray();
+        Pictures = content.Count(c => c.GetProperty("type").GetString() is "image_url" or "input_image" or "image");
+        if (Pictures > 0)
+        {
+            var last = content.Last();
+            var data = claude ? last.GetProperty("source").GetProperty("data") :
+                responses ? last.GetProperty("image_url") : last.GetProperty("image_url").GetProperty("url");
+            if (!data.GetString()!.EndsWith("CA==")) throw new Exception("Live frame must come last");
+        }
+        return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent(path switch
+            {
+                "messages" => """{"content":[{"type":"text","text":"done"}]}""",
+                "responses" => """{"output":[{"type":"message","content":[{"type":"output_text","text":"done"}]}]}""",
+                _ => """{"choices":[{"message":{"content":"done"}}]}"""
+            })
         };
     }
 }

@@ -2,7 +2,7 @@
 
 # LivsynDive · macOS 使用指南
 
-在悬浮窗中输入或说出指令，开启实时看屏后可让模型读取窗口内容。点击顶部的模型名切换 Codex、Antigravity、DeepSeek 和 Claude。
+在悬浮窗中输入或说出指令，开启实时看屏后可让模型读取窗口内容。点击顶部的模型名切换 Codex 和 Claude。
 
 ## 下载并运行
 
@@ -16,13 +16,13 @@ bash install.command
 
 脚本会准备 Python 3.12 环境，下载并校验 SenseVoice 和 MeloTTS 语音模型，在本机钥匙串创建签名证书，编译并启动应用。首次安装需要联网。脚本会在缺少 uv 时将它安装到应用的独立目录。
 
-先试试输入「打开计算器」。该指令可通过本机启动器执行。之后可从访达打开 `~/Applications/LivsynMulti/灵生多模型.app`。要试语音输入，请在设置中启用麦克风，切到「分段」模式后录音，检查输入框中的转写。
+先试试输入「打开计算器」。该指令可通过本机启动器执行。之后可从访达打开 `~/Applications/Livsyn/灵生.app`。要试语音输入，请在设置中启用麦克风，切到「分段」模式后录音，检查输入框中的转写。
 
 ## 首次设置
 
 ### 系统权限
 
-点击右上角齿轮，在「系统权限」里按需开启。macOS 若提示重新启动，请退出并重开「灵生多模型」。
+点击右上角齿轮，在「系统权限」里按需开启。macOS 若提示重新启动，请退出并重开「灵生」。
 
 | 权限 | 用途 |
 | --- | --- |
@@ -38,7 +38,7 @@ bash install.command
 
 1. 在 Clash Verge 里确认全局模式、系统代理、虚拟网卡模式（TUN）和自动路由。当前版本检查 GLOBAL 选中的节点为可用的 AnyTLS 直连节点，不支持链式代理。
 2. 打开灵生右上角「设置」。首次检测时会尝试填入当前节点名称和混合端口。核对「锁定的 Clash 节点」和「本机代理端口」，必要时手动修改。
-3. 选择已登录的模型，点「保存并检测」。绿点表示本机检查通过。发送「只回复数字 123」验证账号与上游服务。检测失败时应用会暂停发送，不会自动换线。
+3. 选择已登录的模型，点「保存并检查本机」。点「实测模型」发送一条简短测试请求，验证账号与上游服务，可能产生费用。检测失败时应用会暂停发送，不会自动换线。
 
 ### 模型配置
 
@@ -46,18 +46,20 @@ bash install.command
 
 | 平台 | 内置选项 | 还需要准备什么 |
 | --- | --- | --- |
-| Codex | GPT-6.3 Astra、GPT-6.2 Sol | 已登录的 Codex CLI，以及接管 Codex 的 CC Switch。本机入口为 `127.0.0.1:15721/v1`。 |
-| Antigravity | Gemini 4 Hydrogen Low、High | 安装 [Antigravity CLI](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli)，运行 `agy login`，用 `agy models` 查看账号可用选项。 |
-| DeepSeek | Flash、V4 Pro | 安装 DeepSeek Harness 并登录。应用通过 `dsh` 的 headless 模式使用当前账户。本机识别屏幕文字与位置，处理图片、颜色或纯图标时请选其他视觉模型。 |
+| Codex | GPT-6.3 Astra | 安装 ChatGPT 桌面应用，在其内置 Codex CLI 中使用 ChatGPT 登录。 |
 | Claude | Opus 5.5、Sonnet 5.5 | 在 CC Switch 接管 Claude Desktop，选择名为 `hhdc` 的 Anthropic 代理，配置对应模型映射并关闭自动故障转移、清空候选队列。Claude 始终走该线路。 |
 
-Codex 和 Claude 需将 CC Switch 安装到 `/Applications/CC Switch.app`，并由它独占本机端口 15721。Antigravity 和 DeepSeek 不依赖 CC Switch。客户端探测路径及支持的模型 ID 可在 [src/route.py](../src/route.py) 中查看。
+Claude 需将 CC Switch 安装到 `/Applications/CC Switch.app`，并由它独占本机端口 15721。Codex 走独立的 CLI 登录。客户端探测路径及支持的模型 ID 可在 [src/route.py](../src/route.py) 中查看。
+
+## 仿真与示教
+
+在悬浮窗点「仿真」。从「素材文件夹」把一个任务的文字、初态、终态和视频拖进右侧对话框。点「CUA 操作」并要求灵生打开终端、写代码并运行。点「查看输入」可核对最近一次发送的画面。手动点击仿真区可接管。参见[两个演示与代码片段](../README.zh-CN.md#仿真演示)。
 
 ## 日常操作
 
 | 想做什么 | 怎么做 |
 | --- | --- |
-| 切换模型 | 空闲时点顶部的模型名。不同平台分别保留对话，同一平台的两个选项共享上下文。 |
+| 切换模型 | 空闲时在设置中选择模型并保存。切换后会话内容会发给新模型，可先清空对话。 |
 | 开始语音 | 点麦克风，或按 **Control + Option + Shift + 空格**。实时模式在停顿后自动发送，分段模式先转文字再手动发送。 |
 | 移动窗口 | 拖动顶部空白处或小窗状态行。点展开按钮查看完整对话。 |
 | 看屏 | 在目标显示器开启「实时看屏」，先试「这个窗口里有哪些按钮？」。 |
@@ -70,7 +72,7 @@ Codex 和 Claude 需将 CC Switch 安装到 `/Applications/CC Switch.app`，并�
 ### 数据去向
 
 - 音频由本地 SenseVoice 识别，MeloTTS 在本机合成语音。发送给模型的是文字对话及操作记录。
-- 开启看屏后，提问和核验操作时会提供当前画面或文字坐标。Codex、Antigravity 通过临时目录读取图片，DeepSeek 只接收本机识别结果。涉及隐私时先关闭看屏。
+- 开启看屏后，提问和核验操作时会提供当前画面或文字坐标。Codex 通过临时目录读取图片。涉及隐私时先关闭看屏。
 - 应用在内存中保留会话。平台客户端、网关和模型服务可能另行保留日志或附件，清空灵生会话不会清除这些记录。
 
 ## 常见问题
@@ -81,12 +83,12 @@ Codex 和 Claude 需将 CC Switch 安装到 `/Applications/CC Switch.app`，并�
 | 下载中断或校验失败 | 确认能访问 GitHub Releases 和 Python 包源后重试。安装脚本会复用已完整安装的语音模型。 |
 | 模型名旁显示橙点 | 查看设置中的具体提示，核对节点、端口、TUN 及所选客户端。仅本机打开应用不依赖在线模型。 |
 | 返回 HTTP 503 或限流 | 等待服务恢复。若任务涉及点击或提交，先核对页面是否已生效，再决定是否重试。 |
-| 看屏或控制无效 | 在系统设置的「隐私与安全性」里核对「灵生多模型」的权限，重开应用后执行本机自检。 |
-| 升级 | 退出多模型版，下载新版重新运行安装脚本。Git 用户可执行 `git pull --ff-only` 后运行 `bash install.command`。请保留本机签名证书、私钥和指纹。 |
+| 看屏或控制无效 | 在系统设置的「隐私与安全性」里核对「灵生」的权限，重开应用后执行本机自检。 |
+| 升级 | 退出灵生，下载新版重新运行安装脚本。Git 用户可执行 `git pull --ff-only` 后运行 `bash install.command`。请保留本机签名证书、私钥和指纹。 |
 
 ## 开发与测试
 
-语音环境、模型与签名指纹位于 `~/Library/Application Support/LivsynMulti`。应用标识为 `org.livsyn.multimodel`。只更新代码时执行 `bash build.sh` 即可重新编译、签名和安装。运行测试需要 Python 3 和 Node.js，测试不会点击真实桌面。
+语音环境、模型与签名指纹位于 `~/Library/Application Support/Livsyn`。应用标识为 `org.livsyn.assistant`。只更新代码时执行 `bash build.sh` 即可重新编译、签名和安装。运行测试需要 Python 3 和 Node.js，测试不会点击真实桌面。
 
 ```bash
 /usr/bin/python3 -B tests.py
@@ -94,7 +96,7 @@ node test-ui.js
 ```
 
 - [src/main.swift](../src/main.swift) 管理 macOS 窗口、快捷键、语音与进程通信。
-- [src/Desktop.swift](../src/Desktop.swift) 和 [src/ScreenText.swift](../src/ScreenText.swift) 负责取帧、启动应用和识别文字。
+- [src/Desktop.swift](../src/Desktop.swift) 负责桌面取帧和输入。[src/Simulation.swift](../src/Simulation.swift) 负责仿真画面和操作。
 - [src/ui.js](../src/ui.js) 管理交互、会话和操作流程。[src/voice.py](../src/voice.py) 负责本机语音，[src/route.py](../src/route.py) 负责网络检查与模型适配。
 
 ## 许可与致谢
