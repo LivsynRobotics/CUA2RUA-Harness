@@ -1,18 +1,25 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-<title>灵生多模型</title><link rel="stylesheet" href="ui.css">
+<title>灵生</title><link rel="stylesheet" href="ui.css">
 </head><body>
 <div id="grip" aria-hidden="true"></div>
 <header>
 <div id="brand"><img draggable="false" src="logo.png" alt="LIVSYN 灵生"></div>
-<div id="route"><i></i><span id="selected">选择模型</span><b data-icon="chevron"></b><select id="quick" aria-label="切换模型"></select></div>
+<button id="route" title="网络配置"><i></i><span>正在检查</span><b data-icon="chevron"></b></button>
 <div class="space"></div>
-<button id="fresh" title="停止任务并清空全部平台对话 ⌘N" aria-label="清空上下文">清空</button>
+<button id="simToggle" title="在灵生内打开 MuJoCo">仿真</button>
+<button id="teach" title="示教与上下文">示教</button>
+<button id="fresh" title="停止任务并清空本次对话 ⌘N" aria-label="清空对话，保留示教">清空</button>
 <button id="size" title="切换悬浮窗" data-icon="expand"></button>
 <button id="settings" title="设置 ⌘," data-icon="settings"></button>
 </header>
 <main>
+<section id="simTools" hidden>
+<div class="row"><strong>仿真助手</strong><div class="space"></div><button id="simAudit" disabled>查看输入</button><button id="simFolder">素材文件夹 ↗</button></div>
+<div class="row" id="simModes"><button id="simCUA">CUA 操作</button><button id="simAsk">看屏问答</button><button id="simPlain">纯文字</button></div>
+<div class="row simState"><i></i><span id="simStatus" role="status"></span><div class="space"></div><button id="simReview" hidden>只看屏复核</button><button id="simStop" hidden>停止</button></div>
+</section>
 <div id="compactText"><span id="status"></span><span id="snippet"></span><button id="skip" class="skip" hidden title="跳过本条回复，继续对话"><b data-icon="skip"></b>跳过</button></div>
 <div id="intro">
 <canvas id="orb"></canvas>
@@ -26,6 +33,20 @@
 <div id="alert" hidden><span></span><button id="resolve">打开设置</button><button id="dismiss" data-icon="close"></button></div>
 <div id="modes"><button id="live" class="chosen"><b data-icon="audio"></b>实时对话</button><button id="segment"><b data-icon="mic"></b>分段语音</button></div>
 <div id="composer">
+<section id="demo" hidden>
+<div class="row"><strong>示教附件</strong><div class="space"></div>
+<button id="swapDemo" title="交换初态与终态" hidden>交换</button>
+<button id="pasteDemo">粘贴</button><button id="pickDemo">＋ 添加文件</button>
+<button id="clearDemo" hidden>清空</button></div>
+<div id="demoSlots"><div class="demoSlot" data-demo="start">
+<button id="pickstart" title="添加初态图片"><span>＋</span><img id="picstart" alt="初态图片" hidden><strong>初态图片</strong></button>
+<button class="discard" id="delstart" aria-label="移除初态图片" hidden>×</button></div><div class="demoSlot" data-demo="end">
+<button id="pickend" title="添加终态图片"><span>＋</span><img id="picend" alt="终态图片" hidden><strong>终态图片</strong></button>
+<button class="discard" id="delend" aria-label="移除终态图片" hidden>×</button></div><div class="demoSlot" data-demo="video">
+<button id="pickvideo" title="添加示教视频"><span>＋</span><img id="picvideo" alt="示教视频" hidden><strong>示教视频</strong></button>
+<button class="discard" id="delvideo" aria-label="移除示教视频" hidden>×</button></div></div>
+<div id="demoNote" role="status"></div>
+</section>
 
 <div id="line"><textarea rows="1" placeholder="输入消息，试试「打开微信」" id="prompt" aria-label="输入消息"></textarea><button id="send" title="发送 ↵" data-icon="send"></button></div>
 <div id="actions">
@@ -33,24 +54,44 @@
 <button id="control" title="开启后按你的指令自动点击、滚动、输入和按键"><b data-icon="mouse"></b>电脑操作</button>
 <div class="space"></div>
 <button id="mode" title="切换语音模式">实时</button><button id="sound" title="朗读回复" data-icon="sound"></button>
-<button id="mic" title="全局快捷键 ⌃⌥⇧空格" class="primary"><b data-icon="mic"></b><span>开始对话</span></button>
+<button id="mic" title="全局快捷键 ⌃⌥空格" class="primary"><b data-icon="mic"></b><span>开始对话</span></button>
 </div></div>
-<div id="foot"><i></i><span>SenseVoice · MeloTTS</span><div></div><span id="model">Codex</span></div>
+<div id="foot"><i></i><span>SenseVoice · MeloTTS</span><div></div><span id="model">Claude Opus</span></div>
 </section>
 <dialog id="panel">
 <div class="row"><h2>设置</h2><div class="space"></div><button id="close" aria-label="关闭设置" data-icon="close"></button></div>
-<label>当前模型<select id="models"></select></label>
-<p class="note" id="modelHint"></p>
+<label>模型节点<select id="models"><option value="gpt-6.3-astra">Codex · GPT-6.3 Astra</option><option value="claude-opus-5-5">Claude Opus 5.5 · hhdc</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 · hhdc</option></select></label>
 <label title="成功时只打勾，正常问答和报错仍保留">省略操作播报<input id="quietActions" type="checkbox" checked></label>
 <h3>网络配置</h3>
-<div id="network"><strong id="netstate"></strong><p id="netinfo"></p><p id="channel"></p></div>
-<label>Clash 客户端<select id="clashClient"><option value="verge">Clash Verge</option><option value="neo">Clash Neo</option></select></label>
-<label>锁定的 Clash 节点<input id="node" placeholder="填写当前节点名称" maxlength="100" spellcheck="false"></label>
+<div id="network"><strong id="netstate"></strong><p id="netinfo"></p><p id="providerInfo">CC Switch · 127.0.0.1:15721 · hhdc</p></div>
+<div class="row" id="diagnostic"><button id="probe" type="button">实测模型</button><span id="probeInfo" role="status">向已保存的模型发送一条简短测试，不带截图或对话。可能计费。</span></div>
+<label>锁定的 Clash 节点<input id="node" placeholder="填入本机 Clash Verge 全局节点名" maxlength="100" spellcheck="false"></label>
 <label>本机代理端口<input id="port" type="number" min="1" max="65535"></label>
-<p class="note">所有模型均检查 Clash 节点和端口（Clash Verge 另需全局和 TUN）。Claude 仅走 hhdc，不自动换线。</p>
+<p class="note">Claude 只走 hhdc。Codex 使用本机 ChatGPT 登录。两者均核验 Clash，不会自动切换。切换后会话内容会发给所选模型，可先清空对话。</p>
 <div class="row tools"><button id="clash">打开 Clash ↗</button><button id="cc">CC Switch ↗</button></div>
-<h3>系统权限<button id="selftest" hidden title="短暂读取麦克风、画面和访达的辅助功能接口，不保存、不上传">本机自检</button></h3><p class="note" id="diagnosis" role="status">点击未授权项，允许后自动刷新。录屏按系统提示重启生效。看屏时只向所选平台提供当前画面或文字坐标。</p>
+<h3>系统权限<button id="selftest" hidden title="短暂读取麦克风、画面和访达的辅助功能接口，不保存、不上传">本机自检</button></h3><p class="note" id="diagnosis" role="status">点击未授权项，允许后自动刷新。录屏按系统提示重启生效。看屏时仅在提问和操作时将画面发给所选模型。</p>
 <div class="row tools"><button id="micro">麦克风 ↗</button><button id="record">屏幕录制 ↗</button><button id="ax">辅助功能 ↗</button></div>
-<div class="row" id="footer"><button id="test">检测已存配置</button><div class="space"></div><button id="save" class="primary">保存并检测</button></div>
+<div class="row" id="footer"><button id="test">检测已存配置</button><div class="space"></div><button id="save" class="primary">保存并检查本机</button></div>
 </dialog>
-<script src="ui.js"></script></body></html>
+<dialog id="teaching" aria-labelledby="teachTitle">
+<div class="row"><h2 id="teachTitle">示教与上下文</h2><div class="space"></div><button id="teachClose" aria-label="关闭示教" data-icon="close"></button></div>
+<div class="row teachBar">
+<select id="teachProfile" aria-label="示教方案"><option value="c2r">C2R · MuJoCo 网页</option><option value="custom">自定义方案</option></select>
+<div class="space"></div><label><input id="teachOn" type="checkbox">启用示教</label></div>
+<div id="teachBody">
+<div id="teachEditor">
+<label for="teachContext">背景与操作规则</label>
+<textarea rows="5" id="teachContext" placeholder="例如，页面布局、按钮含义、成功条件。可留空。"></textarea>
+<div class="row"><strong>示教样例 · ICL</strong><div class="space"></div><button id="teachAdd">＋ 添加样例</button></div>
+<p class="note" id="teachNote">内置样例根据仿真界面编写，未实际执行。</p>
+<div id="teachList"></div>
+</div>
+<div id="teachPreview" hidden></div>
+</div>
+<div id="teachStatus" class="note" role="status"></div>
+<div class="row"><button id="teachView">注入预览</button><div class="space"></div><button id="teachSave" class="primary">保存</button></div>
+</dialog>
+<dialog id="inspection"><div class="row"><h2>最近一次模型输入</h2><div class="space"></div><button id="simDismiss">关闭</button></div>
+<div id="auditDemo"></div><img id="simImage" alt="实际提供给模型的仿真截图"><pre id="simDetails"></pre></dialog>
+<dialog id="demoZoom"><div class="row"><strong>示教预览</strong><div class="space"></div><button id="closeZoom">关闭</button></div><div id="demoGallery"></div></dialog>
+<script src="demo.js"></script><script src="teaching.js"></script><script src="ui.js"></script></body></html>

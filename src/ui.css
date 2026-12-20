@@ -38,7 +38,7 @@ h1{font-size:clamp(24px,4vh,32px);font-weight:600;margin:0 0 10px;letter-spacing
 .chat #hint{display:none}
 .bubble{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:16px;margin:12px 0 22px}
 .user{background:#eee9ff;border-radius:18px 18px 4px 18px;padding:10px 17px;max-width:84%;width:fit-content;margin-left:auto}
-.assistant:before{content:attr(data-model);font-weight:600;font-size:12px;color:var(--hot);display:block;margin-bottom:4px}
+.assistant:before{content:'灵生';font-weight:600;font-size:12px;color:var(--hot);display:block;margin-bottom:4px}
 .assistant:empty:after{content:'正在思考…';color:var(--gray)}
 #bottom{width:min(88%,696px);margin:0 auto;flex:none}
 #modes{display:flex;width:fit-content;background:#e8e6f5aa;padding:4px;border-radius:15px;margin:10px auto 19px;gap:3px}
@@ -97,7 +97,7 @@ header{padding:26px 0 0;gap:1px}
 #brand{margin:0 7px 0 3px}
 #brand img{width:102px}
 #route{font-size:11px;gap:6px;padding:4px 8px}
-#foot,#modes,#intro,#log,.chat #intro,.chat #log,#hint{display:none}
+#route b,#foot,#modes,#intro,#log,.chat #intro,.chat #log,#hint{display:none}
 header button{padding:5px 6px}
 header svg{width:17px;height:17px}
 #compactText{display:flex;align-items:center;gap:10px;font-size:13px;width:100%;padding:4px 5px;flex:1}
@@ -133,23 +133,130 @@ header button{cursor:pointer}
 #quietActions{width:18px;height:18px;accent-color:var(--hot);cursor:pointer;margin:0}
 .user.completed:after{content:"✓";font-weight:600;color:#287758;margin-left:9px}
 
-#route{display:flex;align-items:center;position:relative;gap:7px;color:#473d6b;background:#fbfaff;border:1px solid #e0dbf3;min-width:0;max-width:225px}
-#route:hover,#route:focus-within{border-color:#a894f3;background:#f6f4ff}
-#selected{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:550}
-#route i,#route b{flex:none}
-#route b{color:#776699}
-#quick{position:absolute;inset:0;height:100%;width:100%;opacity:0;cursor:pointer;padding:0}
-#route:has(select:disabled){opacity:.65}
-#route:has(select:disabled) select{cursor:default}
-#modelHint{margin:-4px 0 12px}
-#models{width:230px;max-width:71%}
-dialog{max-height:calc(100vh - 36px);overflow:auto}
-#panel h3{margin:14px 0 7px}
-#panel #network{padding:9px 12px}
-#panel #footer{position:sticky;bottom:-22px;background:white;padding:12px 0;margin-top:4px}
+#teach{font-size:13px;color:var(--hot);font-weight:550}
+#teach.active:before{content:"";width:6px;height:6px;background:var(--hot);border-radius:50%}
+@media(max-width:610px){#brand img{width:104px}#brand{margin-right:4px}header{gap:1px}}
+@media(max-height:400px){#brand img{width:91px}#teach,#fresh{padding:5px;gap:4px}#route{padding:4px 6px}}
+#teaching[open]{display:flex;flex-direction:column;width:min(600px,94%);height:min(760px,94vh);max-height:94vh;overflow:hidden;padding:20px 22px;gap:10px}
+#teaching h2{font-size:20px}
+#teaching button:not(.primary){font-size:13px;color:var(--hot)}
+#teaching input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--hot);flex:none}
+#teaching label{justify-content:flex-start;gap:7px;margin:6px 0;font-weight:550}
+.teachBar{border-bottom:1px solid var(--line);padding-bottom:12px}
+#teachProfile{width:auto;background:var(--cream)}
+#teachBody{overflow:auto;flex:1;min-height:0;padding:2px 4px 6px;margin:0 -4px;overscroll-behavior:contain}
+#teaching textarea{padding:9px 11px;border:1px solid #e5e1f2;border-radius:11px;line-height:1.55;font-size:14px;max-height:45vh;resize:vertical;background:white}
+#teaching textarea:focus{border-color:#9370fb;box-shadow:0 0 0 2px #8055ff11}
+#teachContext{margin-bottom:8px}
+#teachNote,#teachStatus{margin:0}
+#teachStatus{border-top:1px solid var(--line);padding-top:10px}
+#teachStatus.warn{color:#b74616}
+#teachView,#teachAdd{background:var(--cream)}
+#teachList details{margin-top:9px;border:1px solid var(--line);border-radius:13px;background:#faf9ff;padding:0 12px}
+#teachList summary{cursor:pointer;padding:12px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+#teachList details[open]{padding-bottom:8px}
+#teachList label{font-size:13px}
+#teaching .remove{color:#b14c38!important}
+#teachPreview{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;user-select:text}
+#teachPreview strong{color:var(--hot);display:block;margin:10px 0 4px}
+#teaching img{display:block;max-width:100%;max-height:210px;border-radius:8px;margin:6px auto;object-fit:contain}
+
+/* C2R lives alongside the original assistant, with its own visual context. */
+#simToggle{color:#5523da;font-weight:600;font-size:13px;background:#eee9ff}
 @media(max-height:400px){
- #brand img{width:94px}
- #route{max-width:155px;gap:5px;padding:5px 8px}
- #route b svg{width:12px;height:12px}
- #route i{width:6px;height:6px}
+ #brand img{width:86px}
+ #brand{margin:0 3px 0 0}
+ #route{font-size:11px;gap:4px;padding:5px}
+ #simToggle,#fresh,#teach{padding:6px 4px;font-size:12px}
+ header button{padding:5px}
 }
+body.simulation{background:#f7f7fd;--rail:394px}
+.simulation header{padding:27px 18px 0;height:68px;flex-shrink:0}
+.simulation #brand img{width:132px}
+.simulation main,.simulation #bottom{width:var(--rail);align-self:flex-end;margin:0;padding:0 16px}
+.simulation #bottom{padding-bottom:12px}
+.simulation #intro,.simulation #modes{display:none}
+.simulation #log{display:block;padding:2px 4px}
+.simulation #log:empty:before{display:block;content:"把示教拖到下方，或直接说出任务。\A例如「参考示教，操作机械臂完成任务」。";white-space:pre-line;color:#817b93;line-height:1.7;padding:14px 4px;font-size:14px}
+.simulation .bubble{font-size:14px;line-height:1.6;margin:10px 0 14px}
+.simulation .user{padding:9px 13px}
+.simulation .step{font-size:13px;color:#5c5474;line-height:1.6;padding:7px 11px;border-left:2px solid #bfb2f7;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
+.simulation #skipFull{display:none}
+.simulation #mode{display:inline-flex;color:var(--hot);background:#f3f1fe}
+.simulation #foot{height:30px}
+.simulation #foot span:first-of-type{display:none}
+.simulation #foot:before{content:"仅仿真 RGB"}
+.simulation #foot i{display:none}
+.simulation #composer{border-radius:17px;padding:12px;margin-top:6px}
+.simulation #prompt{font-size:14px;min-height:59px}
+.simulation #line{margin-bottom:7px}
+.simulation #alert{margin-top:4px}
+#simTools{flex:none;padding-top:9px}
+#simTools strong{font-size:17px}
+#simTools button{font-size:13px;color:var(--hot)}
+#simModes{margin-top:12px;background:#eae8f6;border-radius:13px;padding:4px}
+#simModes button{flex:1;font-size:14px;color:#736c85;font-weight:500}
+#simModes button.chosen{color:var(--hot);background:white;box-shadow:0 2px 4px #1810260c}
+.simState{height:44px;gap:8px;color:#665c7a;border-bottom:1px solid #e6e3ef;font-size:13px}
+.simState i{background:#a594ef}
+.simState.online i{background:#8670d0}
+#simTools #simStop{color:#ac3428;background:#ffe9e4;padding:5px 12px}
+#inspection{width:min(1240px,92%);max-height:90vh;overflow:auto}
+#simImage{width:100%;display:block;border-radius:9px;margin-top:10px}
+#simDetails{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;line-height:1.65}
+
+.simulation #actions{gap:3px}
+.simulation #actions>button:not(.primary){font-size:12px;gap:4px;padding:8px 6px}
+.simulation #actions svg{width:16px;height:16px}
+.simulation #mic{padding:9px;min-width:36px;border-radius:12px}
+.simulation #mic span{display:none}
+.simulation #sound{margin-right:0}
+.simulation #actions button.active{background:#eee8ff;color:var(--hot);box-shadow:inset 0 0 0 1px #dfd2ff}
+.simulation.no-image #foot:before{content:"纯文字 · 不取图"}
+#route.pending i{background:#e7a02e}
+#route.issue i{background:#cf5346}
+#diagnostic{gap:10px;margin:9px 0}
+#probe{background:#ede8ff;color:var(--hot);font-size:13px}
+#probeInfo{font-size:12px;line-height:1.5;color:#615979}
+#route span{max-width:126px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:400px){#route span{max-width:85px}}
+
+/* Demonstrations stay with the simulator composer, outside the RGB viewport. */
+#demo{border-bottom:1px solid var(--line);padding:0 1px 8px;margin-bottom:6px}
+#demo .row{height:26px;margin-bottom:7px;gap:2px;font-size:13px}
+#demo .row button,#closeZoom{font-size:12px;padding:5px 7px;color:var(--hot);border-radius:7px}
+#demo #pickDemo{background:#f1edff;font-weight:550}
+#demo #clearDemo{color:var(--gray)}
+#demoSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.demoSlot{position:relative}
+.demoSlot>button:first-child{width:100%;height:76px;position:relative;border:1px dashed #cfc7e6;flex-direction:column;gap:4px;background:#faf9ff;color:#635a80;padding:0;overflow:hidden}
+.demoSlot>button:first-child:hover,.demoSlot>button:first-child:focus-visible{background:#f3efff;border-color:#8159e2}
+.demoSlot span{color:#7955d8;font-size:20px;line-height:21px}
+.demoSlot strong{font-size:12px;font-weight:500}
+.demoSlot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#171825}
+.demoSlot.has strong{position:absolute;bottom:3px;left:3px;color:white;background:#17162bcc;font-size:11px;padding:2px 5px;border-radius:5px}
+.demoSlot.has>button:first-child{border:0}
+.demoSlot button.discard{position:absolute;right:3px;top:3px;border-radius:50%;color:white;background:#201f37cc;width:20px;height:20px;padding:0;font-size:16px}
+#demoNote{font-size:12px;color:#756e88;line-height:17px;overflow-wrap:anywhere;margin-top:7px;max-height:52px;overflow:auto}
+#demoNote.warn{color:#b54129}
+#demoNote.loaded{color:#157555}
+.simulation #composer.dropping{box-shadow:0 0 0 3px #9574f2;background:#f8f6ff}
+.simulation #prompt{min-height:46px}
+#demoZoom{width:min(1040px,90%);max-height:90vh;overflow:auto}
+#demoGallery,#auditDemo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#demoGallery figure,#auditDemo figure{margin:0;color:#615380;font-size:13px}
+#demoGallery img,#auditDemo img{display:block;object-fit:contain;width:100%;max-height:40vh;background:#171825;border-radius:9px;margin:7px 0}
+#demoGallery figure:only-child{grid-column:1/-1}
+#demoGallery figure:only-child img{max-height:72vh}
+.simulation .user .demoTag{display:block;font-size:12px;color:#6545b2;margin-top:6px}
+@media(max-height:790px){
+ .simulation #demo .demoSlot>button:first-child{height:55px}
+ .simulation #demo .row{margin-bottom:4px}
+ .simulation #prompt{min-height:30px;max-height:52px}
+ .simulation #simTools{padding-top:0}
+ .simulation #simModes{margin-top:4px}
+ .simulation #foot{height:19px}
+ .simulation #bottom{padding-bottom:4px}
+}
+
+.simulation.withDemo #foot:before{content:"仿真 RGB + 示教"}

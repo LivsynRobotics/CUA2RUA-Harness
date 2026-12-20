@@ -3,11 +3,11 @@
 set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 umask 077
-root="$HOME/Library/Application Support/LivsynMulti"
+root="$HOME/Library/Application Support/Livsyn"
 mkdir -p "$root"
 pin="$root/signing.sha1"
 kc="$HOME/Library/Keychains/login.keychain-db"
-name="LivsynMulti Local Code Signing 2026"
+name="Livsyn Local Code Signing 2026"
 if [[ ! -e "$pin" ]]; then
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
@@ -18,7 +18,7 @@ distinguished_name = dn
 prompt = no
 x509_extensions = sign
 [dn]
-CN = LivsynMulti Local Code Signing 2026
+CN = Livsyn Local Code Signing 2026
 [sign]
 basicConstraints = critical,CA:FALSE
 keyUsage = critical,digitalSignature
@@ -36,7 +36,7 @@ CONF
 fi
 fingerprint=$(cat "$pin")
 if ! [[ "$fingerprint" =~ ^[0-9A-F]{40}$ ]] || ! security find-identity -p codesigning "$kc" | grep -F "$fingerprint" >/dev/null; then
-    echo "找不到灵生多模型固定签名及私钥，请检查登录钥匙串。已停止更新，保留现有版本。" >&2
+    echo "找不到灵生固定签名及私钥，请检查登录钥匙串。已停止更新，保留现有版本。" >&2
     exit 1
 fi
 echo "$fingerprint"

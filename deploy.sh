@@ -2,14 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 app="${1:?需要签名版应用}"
-dest="${2:-$HOME/Applications/LivsynMulti/灵生多模型.app}"
-id=org.livsyn.multimodel
+dest="${2:-$HOME/Applications/Livsyn/灵生.app}"
+id=org.livsyn.assistant
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' Info.plist)" == "$id" ]]
 if [[ -e "$dest" ]]; then
     [[ -d "$dest" && ! -L "$dest" ]] || exit 1
     old=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$dest/Contents/Info.plist")
-    [[ "$old" == "$id" ]] || { echo "目标不是灵生多模型，停止安装"; exit 1; }
-    if pgrep -x LivsynMulti >/dev/null; then echo "请先退出灵生多模型再更新"; exit 1; fi
+    [[ "$old" == "$id" || "$old" == org.livsyn.desktop ]] || { echo "目标不是灵生，停止安装"; exit 1; }
+    if pgrep -x Livsyn >/dev/null; then echo "请先退出灵生再更新"; exit 1; fi
 fi
 fp=$(bash ./setup-signing.sh)
 req="identifier \"$id\" and certificate leaf = H\"$fp\""
@@ -30,4 +30,4 @@ if ! mv "$stage/new.app" "$dest" || ! codesign --verify --strict -R="$req" "$des
     exit 1
 fi
 rm -rf "$stage/old"
-echo "已安装并验证灵生多模型 $dest"
+echo "已安装并验证灵生 $dest"

@@ -20,3 +20,6 @@ dist/
 # Windows build output
 windows/**/bin/
 windows/**/obj/
+
+# Simulation teaching resources unpacked by build.sh
+!sim/data/C2R-teaching.zip

@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-root="$HOME/Library/Application Support/LivsynMulti"
-app="$HOME/Applications/LivsynMulti/灵生多模型.app"
+root="$HOME/Library/Application Support/Livsyn"
+app="$HOME/Applications/Livsyn/灵生.app"
 if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
     echo "请使用 Apple 芯片 Mac，并在原生终端运行安装程序。"; exit 1
 fi
@@ -14,8 +14,8 @@ fi
 if ! xcrun --find swiftc >/dev/null 2>&1 || ! /usr/bin/python3 -V >/dev/null 2>&1; then
     echo "请在终端运行 xcode-select --install，完成后重新安装。"; exit 1
 fi
-if [[ -e "$app" ]] && pgrep -x LivsynMulti >/dev/null; then
-    echo "请先退出「灵生多模型」，再执行安装。"; exit 1
+if [[ -e "$app" ]] && pgrep -x Livsyn >/dev/null; then
+    echo "请先退出「灵生」，再执行安装。"; exit 1
 fi
 mkdir -p "$root"
 tmp=$(mktemp -d)
@@ -52,13 +52,8 @@ fetch_model(){
 }
 echo "[2/4] 检查语音模型，首次下载约 315 MiB"
 fetch_model asr asr-models sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17 7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e model.int8.onnx
-if [[ ! -f "$root/asr/silero_vad.onnx" ]]; then
-    echo "正在下载 silero_vad.onnx"
-    download "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx" "silero_vad.onnx" "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
-    mv "$tmp/silero_vad.onnx" "$root/asr/silero_vad.onnx"
-fi
 fetch_model tts tts-models vits-melo-tts-zh_en e58351ed7149f290a54534538badd4077cdbe6fddc964b24d0bee870415d1514 model.onnx
 echo "[3/4] 本机编译并签名"
 bash ./build.sh
-echo "[4/4] 打开灵生多模型。首次使用请打开设置，确认线路和所需权限。"
+echo "[4/4] 打开灵生。首次使用请打开设置，确认线路和所需权限。"
 open "$app"

@@ -6,7 +6,7 @@ import Carbon.HIToolbox
 
 typealias Obj = [String:Any]
 let resources = Bundle.main.resourceURL!
-let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/LivsynMulti")
+let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Livsyn")
 func json(_ value:Any) -> Data { try! JSONSerialization.data(withJSONObject:value) }
 
 final class Worker {
@@ -53,52 +53,18 @@ final class Mic {
     var engine:AVAudioEngine?
     var generation=0
     var deviceChange:NSObjectProtocol?
-    var pcm=[Float](), streamBuf=[Float](), speech=0.0, rate=48000.0
+    var pcm=[Float](), speech=0.0, silence=0.0, rate=48000.0, noise=0.002
     var auto=false
     var event:((Obj)->Void)?
     var submit:((Obj)->Void)?
-    func downsample16k(_ samples:[Float]) -> ([Float], Int) {
-        let src=Int(rate.rounded())
-        if src==16000 || samples.isEmpty {return (samples, 16000)}
-        if src>16000 && src%16000==0 {
-            let factor=src/16000
-            let n=samples.count/factor
-            var out=[Float](repeating:0,count:n)
-            let inv=1.0/Float(factor)
-            samples.withUnsafeBufferPointer { buf in
-                for i in 0..<n {
-                    var sum:Float=0
-                    let base=i*factor
-                    for j in 0..<factor {sum+=buf[base+j]}
-                    out[i]=sum*inv
-                }
-            }
-            return (out, 16000)
-        }
-        let ratio=Double(src)/16000.0
-        let n=max(1,Int(Double(samples.count)/ratio))
-        var out=[Float](repeating:0,count:n)
-        let last=samples.count-1
-        samples.withUnsafeBufferPointer { buf in
-            for i in 0..<n {
-                let pos=Double(i)*ratio
-                let idx=min(last,Int(pos))
-                let next=min(last,idx+1)
-                let frac=Float(pos-Double(idx))
-                out[i]=buf[idx]*(1-frac)+buf[next]*frac
-            }
-        }
-        return (out, 16000)
-    }
     func start(_ live:Bool) {
         stop()
         let ticket=generation
         auto=live
-        if live {submit?(["op":"reset_vad","id":ticket])}
         AVCaptureDevice.requestAccess(for:.audio) { ok in
             DispatchQueue.main.async { [self] in
                 guard ticket==generation else{return}
-                guard ok else {event?(["event":"voiceError","text":"请在系统设置中允许灵生多模型使用麦克风","permission":"Microphone"]);return}
+                guard ok else {event?(["event":"voiceError","text":"请在系统设置中允许灵生使用麦克风","permission":"Microphone"]);return}
                 let e=AVAudioEngine()
                 let node=e.inputNode
                 let fmt=node.outputFormat(forBus:0)
@@ -109,7 +75,7 @@ final class Mic {
                     guard let self,self.generation==ticket else{return}
                     self.stop();self.event?(["event":"voiceError","text":"输入设备已改变，请重新启动录音"])
                 }
-                node.installTap(onBus:0,bufferSize:1536,format:fmt) { buffer,_ in
+                node.installTap(onBus:0,bufferSize:2048,format:fmt) { buffer,_ in
                     guard let p=buffer.floatChannelData?[0] else{return}
                     let chunk=Array(UnsafeBufferPointer(start:p,count:Int(buffer.frameLength)))
                     DispatchQueue.main.async {
@@ -123,38 +89,32 @@ final class Mic {
     }
     func consume(_ chunk:[Float]) {
         guard !chunk.isEmpty else{return}
+        let dt=Double(chunk.count)/rate
         let rms=sqrt(Double(chunk.reduce(Float(0)){$0+$1*$1})/Double(chunk.count))
-        event?(["event":"level","value":min(1,rms*28)])
-        if auto {
-            let (s16,_)=downsample16k(chunk)
-            streamBuf+=s16
-            while streamBuf.count>=512 {
-                let frame=Array(streamBuf.prefix(512))
-                streamBuf.removeFirst(512)
-                let bytes=frame.withUnsafeBytes {Data($0)}
-                submit?(["op":"feed","audio":bytes.base64EncodedString(),"id":generation])
-            }
-        } else {
-            pcm+=chunk
-            speech+=Double(chunk.count)/rate
-            if pcm.count>Int(rate*27) {finish()}
+        pcm+=chunk
+        if rms>max(0.006,min(0.035,noise*3.3)) {speech+=dt; silence=0}
+        else {silence+=dt; if speech<0.12 {noise=noise*0.91+0.09*rms}}
+        event?(["event":"level","value":min(1,rms*15)])
+        if auto && speech<0.12 && pcm.count>Int(rate*0.45) {
+            pcm.removeFirst(pcm.count-Int(rate*0.4))
+            if silence>0.27 {speech=0}
         }
+        if (auto && silence>0.64 && speech>=0.12) || pcm.count>Int(rate*27) {finish()}
     }
     func finish() {
-        let valid=speech>=0.15 && Double(pcm.count)>rate*0.15
-        let (samples,outRate)=downsample16k(pcm)
-        let bytes=samples.withUnsafeBytes {Data($0)}
+        let bytes=pcm.withUnsafeBytes {Data($0)}
+        let valid=speech>=0.055 && Double(pcm.count)>rate*0.25
         stop()
         if !valid {event?(["event":"transcript","text":""]);return}
         event?(["event":"decoding"])
-        submit?(["rate":outRate,"audio":bytes.base64EncodedString(),"id":generation])
+        submit?(["rate":rate,"audio":bytes.base64EncodedString(),"id":generation])
     }
     func stop() {
         generation+=1
         if let deviceChange {NotificationCenter.default.removeObserver(deviceChange);self.deviceChange=nil}
         engine?.inputNode.removeTap(onBus:0)
         engine?.stop();engine=nil
-        pcm=[];streamBuf=[];speech=0
+        pcm=[];speech=0;silence=0
     }
 }
 
@@ -179,7 +139,7 @@ func performDesktop(_ a:Obj,_ id:CGDirectDisplayID)->Bool {
                     e?.keyboardSetUnicodeString(stringLength:codes.count,unicodeString:codes)
                     e?.post(tap:.cghidEventTap)
                 }
-                usleep(800)
+                usleep(2600)
             }
         }
         return true
@@ -204,11 +164,12 @@ func performDesktop(_ a:Obj,_ id:CGDirectDisplayID)->Bool {
 
 final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigationDelegate,AVAudioPlayerDelegate,NSWindowDelegate {
     var window:AssistantPanel!, web:WKWebView!
+    lazy var simulation=Simulation(self)
+    lazy var media=SimMedia(self)
     let mic=Mic(), display=LiveDisplay()
     var player:AVAudioPlayer?, narrator:Worker?
     var audioID=0, pieces=[String](), ready=[Data]()
-    var synthesizing=false, speechComplete=true
-    var routeBusy=false, routeOp=""
+    var synthesizing=false
     var testing=false
     var compact=false, changing=false, stayLarge=false
     var smallFrame=NSRect.zero,largeFrame=NSRect.zero
@@ -226,14 +187,20 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             guard let app=NSApp.delegate as? App else{return noErr}
             if app.window.isMiniaturized {app.window.deminiaturize(nil)}
             app.window.orderFrontRegardless()
-            app.web.evaluateJavaScript("if(!document.querySelector('dialog').open)document.getElementById('mic').click()")
+            app.web.evaluateJavaScript("if(!document.querySelector('dialog[open]'))document.getElementById('mic').click()")
             return noErr
         },1,&spec,nil,nil)
-        let identifier=EventHotKeyID(signature:0x4d554c54,id:1)
-        RegisterEventHotKey(UInt32(kVK_Space),UInt32(controlKey|optionKey|shiftKey),identifier,GetApplicationEventTarget(),0,&hotkey)
+        let identifier=EventHotKeyID(signature:0x51494e47,id:1)
+        RegisterEventHotKey(UInt32(kVK_Space),UInt32(controlKey|optionKey),identifier,GetApplicationEventTarget(),0,&hotkey)
     }
     func applicationDidFinishLaunching(_ note:Notification) {
         signal(SIGPIPE,SIG_IGN)
+        let defaults=UserDefaults.standard
+        if let old=defaults.persistentDomain(forName:"org.livsyn.desktop") {
+            for key in ["config","compactPosition"] where defaults.object(forKey:key)==nil {
+                if let value=old[key] {defaults.set(value,forKey:key)}
+            }
+        }
         bindShortcut()
         let menu=NSMenu()
         NSApp.mainMenu=menu
@@ -241,7 +208,7 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         menu.addItem(first)
         let file=NSMenu()
         first.submenu=file
-        file.addItem(withTitle:"退出灵生多模型",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        file.addItem(withTitle:"退出灵生",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let edit=NSMenuItem(title:"编辑",action:nil,keyEquivalent:"")
         menu.addItem(edit)
         let sub=NSMenu(title:"编辑")
@@ -251,10 +218,13 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         }
         let config=WKWebViewConfiguration()
         config.userContentController.add(self,name:"bridge")
-        web=WKWebView(frame:.zero,configuration:config)
+        let chat=ChatWebView(frame:.zero,configuration:config)
+        web=chat
+        chat.app=self
+        chat.registerForDraggedTypes([.fileURL,.png,.tiff])
         web.navigationDelegate=self
         window=AssistantPanel(contentRect:NSRect(x:0,y:0,width:850,height:740),styleMask:[.titled,.nonactivatingPanel,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
-        window.title="灵生多模型"
+        window.title="灵生"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent=true
         window.isMovable=true
@@ -284,15 +254,12 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         web.loadFileURL(resources.appendingPathComponent("index.html"),allowingReadAccessTo:resources)
         resize(true)
         window.orderFrontRegardless()
-        DispatchQueue.main.async {
-            self.warmRoute(prewarm:true)
-            self.warmVoice()
-            self.warmNarrator()
-        }
     }
     func foldIfNeeded() {
-        if !compact && !changing && !stayLarge {resize(true)}
+        if !simulation.active && !compact && !changing && !stayLarge {resize(true)}
     }
+    func windowWillMiniaturize(_ notification:Notification) {simulation.takeover()}
+    func windowWillStartLiveResize(_ notification:Notification) {simulation.takeover()}
     func windowDidMove(_ notification:Notification) {
         guard compact,!changing,window.isVisible else{return}
         smallFrame=window.frame
@@ -302,14 +269,14 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         DispatchQueue.main.async {if !self.window.isKeyWindow {self.foldIfNeeded()}}
     }
     func resize(_ small:Bool) {
-        guard small != compact else{return}
+        guard !(small && simulation.active), small != compact else{return}
         changing=true
         let savedScreen=small ? NSScreen.screens.first(where:{$0.visibleFrame.contains(smallFrame)}) : nil
         let area=(savedScreen ?? window.screen ?? NSScreen.main)!.visibleFrame
         if small {
             largeFrame=window.frame
             if smallFrame.isEmpty || !smallFrame.intersects(area) {
-                smallFrame=NSRect(x:area.maxX-414,y:area.maxY-468,width:394,height:211)
+                smallFrame=NSRect(x:area.maxX-414,y:area.maxY-235,width:394,height:211)
             }
         } else {smallFrame=window.frame}
         compact=small
@@ -341,7 +308,7 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         NSApp.terminate(nil)
         return false
     }
-    func applicationWillTerminate(_ notification:Notification) {request?.stop();voice?.stop();mic.stop();display.stop();narrator?.stop()}
+    func applicationWillTerminate(_ notification:Notification) {diagnostic?.stop();simulation.service?.stop();request?.stop();voice?.stop();mic.stop();display.stop();narrator?.stop()}
     func emit(_ obj:Obj) {
         web.evaluateJavaScript("window.receive("+String(decoding:json(obj),as:UTF8.self)+")")
     }
@@ -354,45 +321,58 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                 if (e["event"] as? String)=="exit" {
                     self.voice=nil;self.mic.stop()
                     self.emit(["event":"voiceError","text":"本地 SenseVoice 启动失败，请检查语音组件"])
-                } else if (e["event"] as? String)=="transcript", e["auto"] as? Bool==true {
-                    guard e["id"] as? Int == self.mic.generation else{return}
-                    let text=(e["text"] as? String ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
-                    if !text.isEmpty {
-                        self.mic.stop()
-                        self.emit(["event":"transcript","text":text])
-                    }
                 } else if e["id"] as? Int == self.mic.generation || e["id"]==nil {self.emit(e)}
             }
             voice=w;w.send(["op":"warm"])
         } catch {mic.stop();emit(["event":"voiceError","text":"未找到语音组件，请运行安装脚本"])}
     }
     func transcribe(_ obj:Obj) {warmVoice();voice?.send(obj)}
-    func warmRoute(prewarm:Bool=false) {
-        guard request==nil else{return}
+    var diagnostic:Worker?
+    func probe(_ obj:Obj) {
+        diagnostic?.stop()
+        let worker=Worker()
+        diagnostic=worker
+        let provider=(obj["config"] as? Obj)?["model"] as? String == "gpt-6.3-astra" ? "Codex" : "Claude · hhdc"
+        let began=Date()
+        func finish(_ ok:Bool,_ message:String) {
+            guard diagnostic === worker else{return}
+            diagnostic=nil
+            worker.stop()
+            emit(["event":"probeResult","ok":ok,"text":message])
+        }
+        do {
+            try worker.start("route") { event in
+                switch event["event"] as? String {
+                case "retry":
+                    self.emit(["event":"probeWait","text":(event["text"] as? String ?? "hhdc 暂不可用")+"，等待重试…"])
+                case "done":finish(true,provider + String(format:" 已回复 · %.1f 秒",Date().timeIntervalSince(began)))
+                case "error":finish(false,event["text"] as? String ?? "模型检测失败")
+                case "exit":finish(false,"检测进程已退出")
+                default:break
+                }
+            }
+            worker.send(["op":"probe","config":obj["config"] ?? Obj()])
+            DispatchQueue.main.asyncAfter(deadline:.now()+75){finish(false,"模型检测超时")}
+        } catch {finish(false,"无法启动本机 Python")}
+    }
+    func launch(_ obj:Obj) {
+        request?.stop()
         let w=Worker()
+        var finished=false
         do {
             try w.start("route") { [weak self] event in
                 guard let self,let kind=event["event"] as? String else{return}
                 if kind=="exit" {
-                    if self.routeBusy {self.emit(["event":"error","text":"本地转发进程意外退出"])}
-                    self.request=nil;self.routeBusy=false
+                    if !finished {self.emit(["event":"error","text":"本地转发进程意外退出"])}
+                    self.request=nil
                     return
                 }
-                if kind=="route" && self.routeOp=="check" {self.routeBusy=false}
-                if kind=="done" || kind=="error" {self.routeBusy=false;self.pending=event["action"] as? Obj}
+                if kind=="route" && obj["op"] as? String=="check" {finished=true}
+                if kind=="done" || kind=="error" {finished=true;self.pending=event["action"] as? Obj}
                 self.emit(event)
             }
-            request=w
-            if prewarm {w.send(["op":"warm"])}
+            request=w;w.send(obj)
         } catch {emit(["event":"error","text":"无法启动本机 Python"])}
-    }
-    func launch(_ obj:Obj) {
-        if routeBusy {request?.stop();request=nil;routeBusy=false}
-        warmRoute()
-        guard let w=request else{return}
-        routeBusy=true
-        routeOp=obj["op"] as? String ?? ""
-        w.send(obj)
     }
     func capture(_ data:Obj) {
         serial+=1
@@ -410,84 +390,12 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             shotApp=front?.processIdentifier==getpid() ? lastApp:front
             if let shotApp {lastApp=shotApp}
             var obj=data
-            let model=(obj["config"] as? Obj)?["model"] as? String ?? ""
-            let textOnly=model.hasPrefix("deepseek-")
-            let wantClick=(obj["control"] as? Bool==true) && (LocalAction.clickTarget(obj["text"] as? String ?? "") != nil)
-            let anchors=(model.hasPrefix("claude-") || model.hasPrefix("Qwen")) && obj["control"] as? Bool==true
-            if textOnly || anchors || wantClick {
-                let items = await Task.detached { screenText(shot) }.value
-                guard ticket==serial else{return}
-                if wantClick, let spec=LocalAction.clickTarget(obj["text"] as? String ?? ""),
-                   let (cx,cy)=LocalAction.matchOCR(spec.label, in:items) {
-                    let action:Obj=["action":spec.action,"x":cx,"y":cy,"reason":"点击 "+spec.label]
-                    let quiet=(obj["config"] as? Obj)?["quietActions"] as? Bool ?? true
-                    runLocalDesktop(action, quiet:quiet, ticket:ticket, requireShotMatch:true)
-                    return
-                }
-                if items.isEmpty && textOnly {
-                    emit(["event":"error","local":true,"text":"未识别到屏幕文字。看图片请切换到视觉模型"])
-                    return
-                }
-                if !items.isEmpty {obj["screenText"]=Array(items.prefix(60))}
-            }
-            if !textOnly {obj["shot"]=shot}
+            obj["shot"]=shot
             launch(obj)
         }
     }
-    func runLocalDesktop(_ a:Obj, quiet:Bool, ticket:Int, requireShotMatch:Bool) {
-        let target:NSRunningApplication?
-        if requireShotMatch {
-            guard trusted(), let s=shotApp, s==lastApp, Date().timeIntervalSince(shotTime)<45,
-                  display.active, displayID==display.displayID, CGDisplayIsActive(displayID) != 0 else {
-                emit(["event":"error","local":true,"text":"窗口已切换、操作过期或缺少辅助功能权限，请重新发起"])
-                return
-            }
-            target=s
-        } else {
-            let front=NSWorkspace.shared.frontmostApplication
-            let candidate=(front?.processIdentifier==getpid() ? lastApp : front)
-            guard trusted(), let c=candidate, c.processIdentifier != getpid(),
-                  c==lastApp || front?.processIdentifier==c.processIdentifier,
-                  display.active, CGDisplayIsActive(display.displayID) != 0 else {
-                emit(["event":"error","local":true,"text":"窗口已切换、看屏未就绪或缺少辅助功能权限，请重新发起"])
-                return
-            }
-            target=c
-            displayID=display.displayID
-        }
-        guard let target, target.processIdentifier != getpid() else {
-            emit(["event":"error","local":true,"text":"未检测到目标窗口或缺少辅助功能权限"])
-            return
-        }
-        let id=displayID
-        let isPointer=a["x"] != nil && a["y"] != nil
-        var hide=false
-        if isPointer, let x=a["x"] as? Int, let y=a["y"] as? Int {
-            let b=CGDisplayBounds(id)
-            let p=NSPoint(x:b.minX+b.width*CGFloat(x)/1000,y:CGDisplayBounds(CGMainDisplayID()).height-b.minY-b.height*CGFloat(y)/1000)
-            hide=window.frame.insetBy(dx:-3,dy:-3).contains(p)
-        }
-        if hide {window.orderOut(nil)} else {window.resignKey()}
-        let alreadyActive=target.isActive
-        if !alreadyActive {target.activate(options:[])}
-        let delay=alreadyActive ? 0.01 : 0.08
-        DispatchQueue.main.asyncAfter(deadline:.now()+delay) {
-            let front=NSWorkspace.shared.frontmostApplication
-            let sameTarget = front?.processIdentifier != getpid()
-                && front?.processIdentifier == target.processIdentifier
-                && (!requireShotMatch || self.shotApp == self.lastApp)
-            let ok = ticket==self.serial && sameTarget && performDesktop(a,id)
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.06) {
-                self.window.orderFrontRegardless()
-                guard ticket==self.serial else{return}
-                if !ok || !quiet {self.emit(["event":"delta","text":ok ? "已完成" : "未能执行操作，请检查目标窗口"])}
-                self.emit(["event":"done","local":true,"success":ok])
-            }
-        }
-    }
     func respond(_ obj:Obj) {
-        if routeBusy {request?.stop();request=nil;routeBusy=false}
-        pending=nil
+        request?.stop();request=nil;pending=nil
         if let text=obj["text"] as? String, let name=Launcher.target(text),let url=Launcher.resolve(name) {
             serial+=1
             let ticket=serial
@@ -499,41 +407,33 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
                 if !result.1 || !quiet {emit(["event":"delta","text":result.0])}
                 emit(["event":"done","local":true,"success":result.1])
             }
-        } else if obj["control"] as? Bool==true, obj["screen"] as? Bool==true, let text=obj["text"] as? String, let action=LocalAction.direct(text) {
-            serial+=1
-            let ticket=serial
-            let quiet=(obj["config"] as? Obj)?["quietActions"] as? Bool ?? true
-            runLocalDesktop(action, quiet:quiet, ticket:ticket, requireShotMatch:false)
         } else if obj["screen"] as? Bool==true {capture(obj)} else {launch(obj)}
-    }
-    func warmNarrator() {
-        guard narrator==nil else{return}
-        let w=Worker()
-        do {
-            try w.start("voice") { [weak self] e in
-                guard let self else{return}
-                guard (e["event"] as? String)=="wav",let raw=e["data"] as? String,let data=Data(base64Encoded:raw) else {
-                    self.narrator?.stop();self.narrator=nil;self.stopAudio()
-                    self.emit(["event":"voiceError","text":"MeloTTS 未能合成语音，可关闭朗读后继续"])
-                    return
-                }
-                guard e["id"] as? Int==self.audioID else{return}
-                self.synthesizing=false
-                self.ready.append(data);self.advanceAudio()
-            }
-            narrator=w;w.send(["op":"warm_tts"])
-        } catch {emit(["event":"voiceError","text":"无法启动 MeloTTS"])}
     }
     func stopAudio() {
         audioID+=1
         player?.stop();player=nil
-        pieces=[];ready=[];synthesizing=false;speechComplete=true
+        if synthesizing {narrator?.stop();narrator=nil}
+        pieces=[];ready=[];synthesizing=false
     }
-    func speech(_ text:String, append:Bool=false, end:Bool=true) {
-        if !append {stopAudio()}
-        speechComplete=end
-        warmNarrator()
-        guard narrator != nil else{return}
+    func speech(_ text:String) {
+        stopAudio()
+        if narrator==nil {
+            let w=Worker()
+            do {
+                try w.start("voice") { [weak self] e in
+                    guard let self else{return}
+                    guard (e["event"] as? String)=="wav",let raw=e["data"] as? String,let data=Data(base64Encoded:raw) else {
+                        self.narrator?.stop();self.narrator=nil;self.stopAudio()
+                        self.emit(["event":"voiceError","text":"MeloTTS 未能合成语音，可关闭朗读后继续"])
+                        return
+                    }
+                    guard e["id"] as? Int==self.audioID else{return}
+                    self.synthesizing=false
+                    self.ready.append(data);self.advanceAudio()
+                }
+                narrator=w
+            } catch {emit(["event":"voiceError","text":"无法启动 MeloTTS"]);return}
+        }
         var part=""
         for ch in text {
             part.append(ch)
@@ -554,42 +454,70 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
         if ready.isEmpty && !synthesizing && !pieces.isEmpty {
             synthesizing=true
             narrator?.send(["op":"speak","text":pieces.removeFirst(),"id":audioID])
-        } else if player==nil && !synthesizing && pieces.isEmpty && speechComplete {emit(["event":"spoken"])}
+        } else if player==nil && !synthesizing && pieces.isEmpty {emit(["event":"spoken"])}
     }
     func audioPlayerDidFinishPlaying(_ current:AVAudioPlayer,successfully flag:Bool) {
         if player===current {player=nil;advanceAudio()}
     }
     func userContentController(_ c:WKUserContentController,didReceive message:WKScriptMessage) {
-        guard message.frameInfo.isMainFrame,let obj=message.body as? Obj,let op=obj["op"] as? String else{return}
+        guard message.webView === web, message.frameInfo.isMainFrame,let obj=message.body as? Obj,let op=obj["op"] as? String else{return}
         switch op {
         case "load":
-            let prefs=UserDefaults.standard.dictionary(forKey:"config") ?? Obj()
-            emit(["event":"config","config":prefs])
+            let prefs=UserDefaults.standard.dictionary(forKey:"config") ?? UserDefaults.standard.persistentDomain(forName:"org.qingsheng.desktop")?["config"] as? Obj ?? Obj()
+            var response:Obj=["event":"config","config":prefs,"simulation":CommandLine.arguments.contains("--simulation")]
+            do { response["teaching"]=try Teaching.load() }
+            catch { response["teachingError"]=true }
+            emit(response)
+        case "saveTeaching":
+            do {
+                try Teaching.save(obj["teaching"])
+                emit(["event":"teachingSaved","ok":true])
+            } catch { emit(["event":"teachingSaved","ok":false]) }
+        case "pasteTeachingImage":
+            emit(["event":"teachingImage","id":obj["id"] ?? 0,"jpeg":Teaching.pasteJPEG() ?? ""])
         case "save":UserDefaults.standard.set(obj["config"],forKey:"config")
         case "check":launch(obj)
-        case "send":respond(obj)
+        case "probe":probe(obj)
+        case "stopProbe":diagnostic?.stop();diagnostic=nil
+        case "simText":
+            guard simulation.active else{return}
+            pending=nil
+            launch(["op":"simText","text":obj["text"] ?? "","config":obj["config"] ?? Obj()])
+        case "simulation":simulation.toggle(obj["on"] as? Bool==true)
+        case "simSend":simulation.observe(obj)
+        case "simFinish":simulation.finish()
+        case "simCover":
+            if simulation.active {simulation.view?.isHidden=obj["on"] as? Bool==true}
+        case "demoReset":media.reset()
+        case "demoPick","demoPaste","demoPlay":
+            guard simulation.active,simulation.ready,!simulation.running else{return}
+            if op=="demoPick" {media.choose(obj["slot"] as? String ?? "all")}
+            else if op=="demoPlay" {media.play()}
+            else if !media.paste(.general) {
+                emit(["event":"demoError","text":"剪贴板没有图片或文件。文字请粘贴到消息框。"])
+            }
+        case "simFolder":
+            if simulation.active {simulation.folder()}
+        case "send":if !simulation.active {respond(obj)}
         case "watch":
+            guard !simulation.active else{return}
             if obj["on"] as? Bool==true {
                 guard CGPreflightScreenCaptureAccess() else {
                     requestPermission("ScreenCapture")
-                    emit(["event":"screenError","text":"请在系统设置允许录屏，按提示重开灵生多模型后再点看屏"])
+                    emit(["event":"screenError","text":"请在系统设置允许录屏，按提示重开灵生后再点看屏"])
                     return
                 }
                 Task { @MainActor in
                     await display.start()
-                    if display.active {emit(["event":"watching"])}
+                    if simulation.active {display.stop()} else if display.active {emit(["event":"watching"])}
                 }
             } else {display.stop()}
         case "cancel":
-            serial+=1;pending=nil;mic.stop();stopAudio()
-            if routeBusy {request?.stop();request=nil;routeBusy=false;warmRoute(prewarm:true)}
+            if simulation.active {simulation.cancel()}
+            serial+=1;pending=nil;request?.stop();request=nil;mic.stop();stopAudio()
         case "listen":mic.start(obj["live"] as? Bool==true);warmVoice()
         case "finish":mic.finish()
-        case "speak":
-            let text=obj["text"] as? String ?? ""
-            let append=obj["append"] as? Bool ?? false
-            let end=obj["end"] as? Bool ?? true
-            speech(text,append:append,end:end)
+        case "speak":if let text=obj["text"] as? String {speech(text)}
         case "mute":stopAudio()
         case "dragRects":
             guard let rects=obj["rects"] as? [[Double]] else{return}
@@ -607,6 +535,7 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             if !ok {requestPermission("Accessibility")}
             emit(["event":"access","ok":ok])
         case "perform":
+            if simulation.active {simulation.perform();return}
             guard let a=pending,trusted(),shotApp != nil,shotApp==lastApp,Date().timeIntervalSince(shotTime)<45,display.active,displayID==display.displayID,CGDisplayIsActive(displayID) != 0 else {
                 emit(["event":"error","text":"窗口已切换、操作过期或缺少辅助功能权限，请重新发起","local":true]);return
             }
@@ -622,18 +551,18 @@ final class App:NSObject,NSApplicationDelegate,WKScriptMessageHandler,WKNavigati
             }
             if hide {window.orderOut(nil)} else {window.resignKey()}
             if target?.isActive != true {target?.activate(options:[])}
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.10) {
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.32) {
                 let front=NSWorkspace.shared.frontmostApplication
                 let ok=ticket==self.serial && front?.processIdentifier != getpid() && front?.processIdentifier==target?.processIdentifier && performDesktop(a,self.displayID)
-                DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.45) {
                     self.window.orderFrontRegardless()
                     if ticket==self.serial {self.emit(["event":"acted","ok":ok])}
                 }
             }
         case "open":
-            web.evaluateJavaScript("document.querySelector('dialog').close()")
+            web.evaluateJavaScript("document.querySelector('dialog[open]')?.close()")
             resize(true)
-            let paths=["clash":"/Applications/Clash Verge.app","clash-neo":"/Applications/Clash-Neo.app","switch":"/Applications/CC Switch.app"]
+            let paths=["clash":"/Applications/Clash Verge.app","switch":"/Applications/CC Switch.app"]
             let key=obj["key"] as? String ?? ""
             if let path=paths[key] {NSWorkspace.shared.open(URL(fileURLWithPath:path))}
             if ["Microphone","ScreenCapture","Accessibility"].contains(key) {

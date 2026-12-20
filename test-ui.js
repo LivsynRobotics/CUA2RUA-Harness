@@ -6,13 +6,17 @@ const html=read('index.html')
 assert.doesNotMatch(html,/确认操作|id="proposal"/)
 function element(){
   return {value:'',hidden:false,style:{},classList:{toggle(){},add(){},remove(){}},
-    querySelector:element,querySelectorAll:()=>[],setAttribute(){},append(){},remove(){},replaceChildren(){},
+    querySelector:element,querySelectorAll:()=>[],setAttribute(){},removeAttribute(k){delete this[k]},children:[],
+    append(...items){this.children.push(...items)},remove(){},replaceChildren(){this.children=[]},
+    showModal(){this.open=true},close(){this.open=false;this.onclose()},focus(){},scrollIntoView(){},
     getBoundingClientRect:()=>({bottom:72}),getContext:()=>({}),click(){this.onclick()}}
 }
 const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],element()]))
 const document={body:element(),getElementById:id=>elements[id],createElement:element,
   querySelector:element,querySelectorAll:()=>[]}
 const messages=[]
+elements.simStatus.parentElement=element()
+for(const key of ['start','end','video'])elements['pick'+key].parentElement=element()
 let pendingTimer=null
 const schedule=(f,ms)=>{assert.equal(ms,230);pendingTimer=f;return f}
 const clear=f=>{if(f===pendingTimer)pendingTimer=null}
@@ -20,8 +24,8 @@ let layout
 elements.compactText.getBoundingClientRect=()=>({bottom:110})
 elements.skip.getBoundingClientRect=()=>({left:320})
 const window={webkit:{messageHandlers:{bridge:{postMessage:m=>messages.push(m)}}}}
-vm.runInNewContext(read('ui.js'),{window,document,innerWidth:394,innerHeight:211,
-  ResizeObserver:class{constructor(f){layout=f}observe(){}},requestAnimationFrame(){},clearTimeout:clear,setTimeout:schedule})
+vm.runInNewContext(read('demo.js')+'\n'+read('teaching.js')+'\n'+read('ui.js'),{window,document,innerWidth:394,innerHeight:211,
+  setInterval:()=>1,clearInterval(){},ResizeObserver:class{constructor(f){layout=f}observe(){}},requestAnimationFrame(){},clearTimeout:clear,setTimeout:schedule})
 const emit=(event,data={})=>window.receive({event,...data})
 const count=()=>messages.filter(m=>m.op==='perform').length
 const start=()=>{elements.prompt.value='给这个视频点赞';elements.send.click()}
@@ -226,32 +230,288 @@ start()
 assert.equal(messages.at(-1).history.length,0)
 console.log('PASS: 100 full turns, context overflow, button and Cmd-N clear without changing settings')
 
-elements.mic.click()
 elements.fresh.click()
-const switchTo=id=>{
-  elements.quick.value=id
-  elements.quick.onchange()
-  assert.equal(messages.at(-1).op,'check')
-  assert.equal(messages.at(-1).config.model,id)
+assert.equal(messages.filter(m=>m.op==='send').some(m=>m.teaching),false)
+const change=(id,checked)=>{elements[id].checked=checked;elements[id].onchange()}
+const saveLesson=ok=>{
+  elements.teachSave.click()
+  assert.equal(messages.at(-1).op,'saveTeaching')
+  const stored=messages.at(-1).teaching
+  emit('teachingSaved',{ok})
+  return stored
 }
-const sendTo=(id,question)=>{
-  elements.prompt.value=question;elements.send.click()
-  const item=messages.at(-1)
-  assert.equal(item.op,'send')
-  assert.equal(item.config.model,id)
-  assert.equal(elements.quick.disabled,true)
-  emit('delta',{text:'答：'+question+'的回复'});emit('done')
-  assert.equal(elements.quick.disabled,false)
-  return item.history
-}
-const keys=['gpt-6.3-astra','gemini-4-hydrogen-high','deepseek-flash','claude-sonnet-5-5']
-for(const id of keys){switchTo(id);assert.equal(sendTo(id,id).length,0)}
-for(const [i,id] of ['gpt-6.2-sol','gemini-4-hydrogen-low','deepseek-v4-pro','claude-opus-5-5'].entries()){
-  switchTo(id)
-  const saved=sendTo(id,'追问')
-  assert.equal(saved.length,2)
-  assert.equal(saved[0].text,keys[i])
-}
+elements.teach.click()
+assert.equal(elements.teachList.children.length,3)
+change('teachOn',true)
+const row=elements.teachList.children[1].children[1].children
+const toggle=row[0].children[0]
+toggle.checked=false;toggle.onchange()
+row[2].click()
+emit('teachingImage',{id:messages.at(-1).id,jpeg:'disabledImage'})
+elements.teachView.click()
+assert.doesNotMatch(JSON.stringify(elements.teachPreview.children),/disabledImage|抓水瓶/)
+const stored=saveLesson(true)
+assert.equal(stored.c2r.examples[1].jpeg,'disabledImage')
+start()
+const teaching=messages.at(-1).teaching
+assert.equal(teaching.examples.length,2)
+assert.ok(teaching.context.includes('MuJoCo'))
+assert.doesNotMatch(JSON.stringify(messages.at(-1)),/disabledImage|抓水瓶/)
+step({action:'click',x:42,y:93,reason:'右移'})
+emit('acted',{ok:true})
+assert.equal(messages.at(-1).op,'send')
+assert.deepEqual(messages.at(-1).teaching,teaching)
+assert.doesNotMatch(JSON.stringify(messages.at(-1).history),/MuJoCo/)
 elements.fresh.click()
-for(const id of keys){switchTo(id);assert.equal(sendTo(id,'新会话').length,0)}
-console.log('PASS: eight model choices, platform isolation, history restoration, clear all')
+elements.teach.click()
+elements.teachProfile.value='custom';elements.teachProfile.onchange()
+elements.teachContext.value='自定义网页';elements.teachContext.oninput()
+elements.teachAdd.click()
+elements.teachSave.click()
+assert.match(elements.teachStatus.textContent,/填完/)
+assert.notEqual(messages.at(-1).op,'saveTeaching')
+const card=elements.teachList.children[0].children
+card[4].value='观察';card[4].oninput();card[6].value='动作';card[6].oninput()
+card[1].children[2].click()
+emit('teachingImage',{id:messages.at(-1).id,jpeg:'reference'})
+saveLesson(false)
+assert.ok(elements.teaching.open)
+elements.teachClose.click()
+start()
+assert.equal(messages.at(-1).history.length,0)
+assert.deepEqual(messages.at(-1).teaching,teaching)
+elements.fresh.click()
+emit('config',{config:{},teaching:{...stored,profile:'custom',custom:{context:'网页',examples:[{enabled:true,input:'观察',output:'动作',jpeg:'reference'}]}}})
+assert.equal(messages.at(-1).op,'check')
+assert.doesNotMatch(JSON.stringify(messages.at(-1)),/reference|网页/)
+start()
+assert.equal(messages.at(-1).teaching.examples[0].jpeg,'reference')
+assert.doesNotMatch(JSON.stringify(messages.at(-1)),/MuJoCo/)
+elements.fresh.click();elements.teach.click()
+change('teachOn',false);saveLesson(true)
+start()
+assert.equal('teaching' in messages.at(-1),false)
+console.log('PASS: teaching selection, preview, screenshots, follow-up, reset, failed save, reload, opt-out')
+
+// Desktop history, saved teaching and live desktop access stay outside the simulator.
+elements.fresh.click()
+elements.simToggle.click()
+emit('simReady')
+elements.prompt.value='向右一步'
+elements.send.click()
+const simReq=messages.at(-1)
+assert.equal(simReq.op,'simSend')
+assert.equal(simReq.control,true)
+assert.deepEqual(JSON.parse(simReq.text),{任务:'向右一步',本轮操作:[]})
+assert(!('history' in simReq || 'teaching' in simReq || 'screen' in simReq))
+emit('simFrame',{shot:'visible',guide:'buttons'})
+step({action:'click',x:14,y:38,reason:'测试'})
+assert.equal(messages.at(-1).op,'perform')
+emit('acted',{ok:true,outcome:'已点击'})
+assert.equal(messages.at(-1).op,'simSend')
+assert.equal(JSON.parse(messages.at(-1).text).本轮操作[0].result,'已点击')
+emit('error',{text:'hhdc 响应超时',local:true})
+assert.equal(elements.simReview.hidden,false)
+elements.simReview.click()
+assert.equal(messages.at(-1).control,false)
+assert.deepEqual(JSON.parse(messages.at(-1).text).本轮操作,[])
+elements.simStop.click()
+assert.equal(messages.at(-1).op,'cancel')
+const beforeLate=count()
+step(like)
+assert.equal(count(),beforeLate)
+elements.simAsk.click()
+start()
+assert.equal(messages.at(-1).control,false)
+assert.deepEqual(JSON.parse(messages.at(-1).text).本轮操作,[])
+step(like)
+assert.equal(count(),beforeLate)
+elements.simToggle.click()
+start()
+assert.equal(messages.at(-1).op,'send')
+assert.equal(messages.at(-1).screen,false)
+console.log('PASS: simulation mode, RGB-only task, independent history, takeover and ask-only')
+
+elements.fresh.click()
+elements.simToggle.click()
+emit('simReady')
+const noDesktop=messages.length
+elements.screen.click()
+start()
+assert.equal(messages.at(-1).op,'simText')
+assert.deepEqual(Object.keys(messages.at(-1)).sort(),['config','op','text'])
+elements.simStop.click()
+elements.screen.click()
+start()
+assert.equal(messages.at(-1).op,'simSend')
+assert.equal(messages.at(-1).control,false)
+elements.simStop.click()
+elements.control.click()
+start()
+assert.equal(messages.at(-1).control,true)
+emit('retry',{seconds:2,status:'等待',text:'冷却',queued:true})
+assert.match(elements.simStatus.textContent,/排队/)
+assert.equal(elements.alert.hidden,true)
+emit('retrying')
+emit('retry',{seconds:8,status:503,text:'上游 CPU 过载'})
+assert.match(elements.simStatus.textContent,/过载/)
+assert.equal(elements.alert.hidden,true)
+assert.match(elements.simStatus.textContent,/重试/)
+elements.control.click()
+assert.equal(messages.at(-1).op,'cancel')
+assert.equal(elements.alert.hidden,true)
+const performed=count()
+step(like)
+assert.equal(count(),performed)
+start()
+assert.equal(messages.at(-1).control,false)
+emit('error',{upstream:true,text:'上游 CPU 过载',status:503})
+assert.equal(elements.prompt.value,'给这个视频点赞')
+assert.match(elements.log.children.at(-1).textContent,/CPU 过载/)
+assert(!messages.slice(noDesktop).some(m=>['access','watch','send','perform'].includes(m.op)))
+elements.probe.click()
+assert.equal(messages.at(-1).op,'probe')
+assert.deepEqual(Object.keys(messages.at(-1)).sort(),['config','op'])
+emit('probeResult',{ok:true,text:'成功'})
+assert.equal(elements.probeInfo.textContent,'成功')
+console.log('PASS: live RGB, control, text only, cancellation during retry, failure recovery, model check')
+
+// Exercise the simulator bridge separately from desktop control. Each successful
+// callback must request a new RGB observation, including after the old cutoff.
+elements.fresh.click()
+elements.simCUA.click()
+function runSimulation(goal,n){
+  elements.prompt.value=goal
+  elements.send.click()
+  assert.equal(messages.at(-1).op,'simSend')
+  assert.deepEqual(JSON.parse(messages.at(-1).text),{任务:goal,本轮操作:[]})
+  for(let i=1;i<=n;i++){
+    step({action:'click',x:200,y:350,reason:'调整 '+i})
+    assert.equal(messages.at(-1).op,'perform')
+    emit('acted',{ok:true,outcome:'已点击'})
+    const next=messages.at(-1)
+    assert.equal(next.op,'simSend','第 '+i+' 步后应重新观察仿真')
+    assert.equal(next.control,true)
+    const trace=JSON.parse(next.text)
+    assert.equal(trace.任务,goal)
+    assert.equal(trace.本轮操作.length,i)
+    assert.equal(trace.本轮操作.at(-1).result,'已点击')
+    assert.equal(trace.本轮操作.at(-1).reason,'调整 '+i)
+  }
+}
+runSimulation('连续调整位置',200)
+const afterRun=messages.length
+emit('delta',{text:'已完成'});emit('done')
+assert.deepEqual(messages.slice(afterRun).map(m=>m.op),['simFinish'])
+runSimulation('人工接管测试',13)
+elements.simStop.click()
+assert.equal(messages.at(-1).op,'cancel')
+const afterCancel=messages.length
+step(like);emit('acted',{ok:true,outcome:'已点击'})
+assert.equal(messages.length,afterCancel)
+console.log('PASS: 200 simulation actions, normal completion, new turn, manual stop after 13 and late callbacks')
+
+// Simulation references are sent only once per task. Later actions use the summary.
+elements.fresh.click()
+elements.teach.click()
+assert.deepEqual([messages.at(-1).op,messages.at(-1).slot],['demoPick','all'])
+elements.pickend.click()
+assert.equal(messages.at(-1).slot,'end')
+const attach=(items,slot='all')=>emit('demoLoaded',{items,slot,errors:[]})
+const frames=Array.from({length:6},(_,i)=>'jpeg'+i)
+const startPhoto={kind:'image',jpeg:'A',name:'初态.jpg'}
+const endPhoto={kind:'image',jpeg:'B',name:'终态.png'}
+emit('demoBegin');emit('demoBegin')
+attach([{kind:'video',frames,name:'示教.mov'}])
+assert.equal(elements.send.disabled,true)
+attach([endPhoto,startPhoto,{kind:'text',text:'按示教完成'}])
+assert.equal(elements.prompt.value,'按示教完成')
+assert.equal(elements.send.disabled,false)
+elements.swapDemo.click()
+assert.match(elements.picstart.src,/,B$/)
+elements.swapDemo.click()
+elements.send.click()
+const expected={start:'A',end:'B',video:frames}
+function assertDemo(){
+  const req=JSON.parse(JSON.stringify(messages.at(-1)))
+  assert.equal(req.op,'simSend')
+  assert.deepEqual(req.demo,expected)
+  assert(!JSON.stringify(req).includes('示教.mov'))
+}
+assertDemo()
+emit('simFrame',{shot:'current',guide:'controls'})
+step({action:'click',x:590,y:410,reason:'向右',demo_summary:'螺丝刀竖直入筒，最后松手'})
+for(let i=0;i<12;i++){
+  if(i)step({action:'click',x:590,y:410,reason:'继续向右'})
+  emit('acted',{ok:true,outcome:'已点击'})
+  const next=messages.at(-1)
+  assert.equal(next.op,'simSend')
+  assert(!('demo' in next))
+  assert(!JSON.stringify(next).includes('jpeg0'))
+  assert.equal(JSON.parse(next.text).示教摘要,'螺丝刀竖直入筒，最后松手')
+  emit('simFrame',{shot:'next',guide:'controls'})
+  emit('requestSize',{bytes:140800,images:1})
+}
+emit('delta',{text:'已完成'});emit('done')
+elements.simAudit.click()
+assert.equal(elements.auditDemo.children.length,0)
+assert.match(elements.simDetails.textContent,/138 KiB · 1 张图/)
+assert.match(elements.simDetails.textContent,/螺丝刀竖直入筒/)
+elements.simDismiss.click()
+start()
+assertDemo()
+assert(!messages.at(-1).text.includes('示教摘要'))
+emit('simFrame',{shot:'new',guide:'controls'})
+emit('delta',{text:'已完成'});emit('done')
+elements.delstart.click()
+elements.simAudit.click()
+assert.equal(elements.auditDemo.children.length,8)
+elements.simDismiss.click()
+elements.simPlain.click()
+start()
+assert.equal(messages.at(-1).op,'simText')
+assert(!('demo' in messages.at(-1)))
+elements.simStop.click()
+elements.simCUA.click()
+elements.send.click()
+assert.equal(messages.at(-1).op,'simSend')
+assert.match(messages.at(-1).text,/遥操作/)
+assert.equal(messages.at(-1).demo.start,undefined)
+elements.simStop.click()
+emit('demoBegin')
+emit('simClear')
+attach([startPhoto])
+assert.equal(elements.picend.hidden,true)
+assert.equal(elements.picstart.hidden,true)
+start()
+assert.equal(messages.at(-1).op,'simSend')
+assert(!('demo' in messages.at(-1)))
+elements.simStop.click()
+emit('demoBegin');attach([startPhoto])
+elements.simToggle.click()
+start()
+assert.equal(messages.at(-1).op,'send')
+assert(!('demo' in messages.at(-1)))
+console.log('PASS: multi-file imports, text, video, swap, follow-up, audit, removal, default prompt and isolation')
+elements.fresh.click()
+elements.settings.click()
+elements.node.value=''
+const beforeSave=messages.length
+elements.save.click()
+assert.equal(messages.length,beforeSave)
+assert.match(elements.netstate.textContent,/节点/)
+elements.node.value='local-test-node'
+for(const model of ['gpt-6.3-astra','claude-opus-5-5']){
+  elements.models.value=model
+  elements.models.onchange()
+  assert.equal(elements.probe.disabled,true)
+  elements.save.click()
+  assert.equal(messages.at(-1).config.model,model)
+  assert.equal(elements.probe.disabled,false)
+  elements.probe.click()
+  assert.equal(messages.at(-1).op,'probe')
+  assert.equal(messages.at(-1).config.model,model)
+  emit('probeResult',{ok:true,text:'成功'})
+  assert(elements.model.textContent.includes(model.startsWith('gpt')?'Codex':'Claude'))
+}
+console.log('PASS: select, save and probe Codex and Claude')

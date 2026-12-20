@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>C2R MuJoCo</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="teleop.css?v=8" />
+    <link rel="stylesheet" href="studio.css?v=12" />
+  </head>
+  <body>
+    <div id="boot" role="status">
+      <div>
+        <img class="brand" src="sim/livsyn.png?v=8" alt="Livsyn 灵生" />
+        <h1>C2R · MuJoCo</h1>
+        <p id="activity">加载仿真引擎和 14 个场景…</p>
+        <a href="" hidden>重新加载</a>　
+      </div>
+    </div>
+    <div class="workspace" inert>
+      <!-- Left: 6 Clean Camera Views (2 x 3) -->
+      <main>
+        <section id="episode" hidden>
+          <header class="row">
+            <b id="ep-title"></b><small id="ep-id"></small>
+          </header>
+          <div id="views"></div>
+          <section id="preview-data">
+            <div class="row">
+              <button class="chip-btn" id="play">▶ 播放</button
+              ><button class="chip-btn" id="prev" title="上一帧">‹</button>
+              <button class="chip-btn" id="next" title="下一帧">›</button>
+              <input
+                type="range"
+                id="scrub"
+                min="0"
+                value="0"
+                aria-label="示教帧"
+              />
+              <code id="frame"></code
+              ><select id="speed" aria-label="回放速度">
+                <option value=".25">¼×</option>
+                <option value=".5">½×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+          </section>
+        </section>
+        <section class="cam-grid-6" id="cam-grid">
+          <article class="cam-card" data-cam-card="front">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>前视</span>
+              <div class="head-actions">
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="front"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-front" aria-label="前视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="top">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>俯视</span>
+              <div class="head-actions">
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="top"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-top" aria-label="俯视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="left">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>左视</span>
+              <div class="head-actions">
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="left"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-left" aria-label="左视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="oblique_r">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>右前斜视</span>
+              <div class="head-actions">
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="oblique_r"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-oblique_r" aria-label="右前斜视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="oblique_l">
+            <header class="card-head">
+              <span class="cam-title"><i class="dot"></i>左前斜视</span>
+              <div class="head-actions">
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="oblique_l"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div class="cam-body">
+              <canvas id="cam-oblique_l" aria-label="左前斜视"></canvas>
+            </div>
+          </article>
+
+          <article class="cam-card" data-cam-card="free">
+            <header class="card-head">
+              <span class="cam-title"
+                ><i class="dot dot-blue"></i>自由视角</span
+              >
+              <div class="head-actions">
+                <button
+                  class="icon-btn"
+                  aria-label="切换大图"
+                  data-expand="free"
+                >
+                  ⛶
+                </button>
+              </div>
+            </header>
+            <div
+              class="cam-body interactive"
+              id="free-stage"
+              title="拖动旋转 · 滚轮缩放 · 右键拖动平移 · 双击复位"
+            >
+              <canvas id="cam-free" aria-label="自由视角"></canvas>
+            </div>
+          </article>
+        </section>
+
+        </main>
+      <aside class="right-col" id="workspace-panel">
+        <section class="brand-card">
+          <div class="brand-pill">
+            <img src="sim/livsyn.png?v=8" alt="LIVSYN 灵生" draggable="false" />
+          </div>
+        </section>
+        <section class="ctrl-card">
+          <div class="suites">
+            <button data-suite="0">C2R <small>10</small></button
+            ><button data-suite="10">RoboDojo <small>2</small></button
+            ><button data-suite="12">LIBERO <small>2</small></button>
+          </div>
+          <header class="ctrl-head">
+            <select id="scene-select" aria-label="场景"></select>
+            <button class="chip-btn" id="btn-reset">重置</button>
+          </header>
+          <div id="bench" hidden>
+            <button class="chip-btn" id="practice">切换到仿真</button
+            ><button id="key-lesson" class="chip-btn" hidden>仿真示教</button><a id="source" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <p id="episode-label" hidden></p>
+          <div id="sim-info">
+            <p id="goal"></p>
+            <div id="dual-controls" hidden>
+              <button class="chip-btn" data-act="right_arm">右臂</button>
+              <button class="chip-btn" data-act="left_arm">左臂</button>
+              <button class="chip-btn" data-act="handover">辅助交接 · handover()</button>
+            </div>
+
+            <output id="feedback" aria-live="polite"></output>
+            <div id="operator"></div>
+          </div>
+        </section>
+
+        <nav class="switch">
+          <button data-tab="rua" class="active">RUA 遥操作</button
+          ><button data-tab="cua">CUA 终端</button>
+        </nav>
+        <aside id="signals">
+          <span>回放中 · 点击任一动作将切换到对应的仿真练习并执行。</span>
+          <button class="chip-btn" id="ep-switch">进入仿真 →</button>
+        </aside>
+        <section data-pane="cua" hidden class="pane terminal">
+          <header class="row">
+            <b>›_ SIM TERMINAL</b>
+            <button id="erase" class="chip-btn">清空代码</button>
+          </header>
+          <textarea
+            id="editor"
+            spellcheck="false"
+            aria-label="仿真代码"
+            maxlength="8000"
+            placeholder="在此输入控制代码，或在右侧给灵生下达任务。"
+          ></textarea>
+          <div class="row">
+            <small>⌘ / Ctrl + Enter 运行</small>
+            <button class="primary" id="run-code">运行 ▷</button>
+          </div>
+          <pre id="term-log" role="log">&gt; 就绪</pre>
+          <details>
+            <summary>遥操作按键与终端语法</summary>
+            <code id="control-guide"></code>
+          </details>
+        </section>
+        <section data-pane="rua" class="ctrl-card">
+          <header class="ctrl-head">
+            <b>夹爪</b>
+            <span class="accent">RGB</span>
+          </header>
+          <div class="btn-grid-2">
+            <button class="tactile" data-act="open">张开 (Q)</button>
+            <button class="tactile" data-act="close">闭合 (W)</button>
+          </div>
+        </section>
+
+        <section data-pane="rua" class="ctrl-card arm-card">
+          <header class="ctrl-head">
+            <b>机械臂</b>
+            <button class="step-badge" id="step-toggle">
+              平移 20mm · 旋转 3°
+            </button>
+          </header>
+          <div class="arm-grid">
+            <button class="tactile big" data-act="forward">↑ 前进</button>
+            <button class="tactile big" data-act="backward">↓ 后退</button>
+            <button class="tactile big" data-act="left">← 左移</button>
+            <button class="tactile big" data-act="right">→ 右移</button>
+            <button class="tactile big" data-act="up">↑ 上升</button>
+            <button class="tactile big" data-act="down">↓ 下降</button>
+            <button class="tactile big" data-act="roll-">↺ 滚转 −</button>
+            <button class="tactile big" data-act="roll+">↻ 滚转 +</button>
+            <button class="tactile big" data-act="pitch-">↺ 俯仰 −</button>
+            <button class="tactile big" data-act="pitch+">↻ 俯仰 +</button>
+            <button class="tactile big" data-act="yaw-">↺ 偏航 −</button>
+            <button class="tactile big" data-act="yaw+">↻ 偏航 +</button>
+          </div>
+          <p class="tips">方向键平移 · 空格上升 · Shift 下降</p>
+        </section>
+      </aside>
+    </div>
+    <div id="pointer" hidden></div>
+    <script src="./three.min.js"></script>
+    <script type="module" src="./teleop.js?v=13"></script>
+  </body>
+</html>
