@@ -119,6 +119,14 @@ export function connect(s, feedback, act, ep) {
   function controls() {
     const running = !!run
     $('run-code').textContent = running ? '停止' : '运行 ▷'
+    for (const id of [
+      'write-code',
+      'example',
+      'from-teach',
+      'teach-run',
+      'capture-demo',
+    ])
+      $(id).disabled = running
     $('stop').hidden = !running
     $('submit').hidden = running
     $('demo').textContent = running ? '停止' : '重置并演示 ▷'
@@ -235,6 +243,12 @@ export function connect(s, feedback, act, ep) {
     return {
       场景: meta.name,
       目标: meta.goal,
+      控制目标XYZ及角度: s.target.map((x, i) =>
+        Math.round(i < 3 ? x * 1000 : x),
+      ),
+      初始腕部XYZ及角度: s.home,
+      初始持有物体: s.task === 0 || !!meta.pose,
+      物体名称: meta.item,
       腕部XYZ毫米及滚转俯仰偏航角度: s.wrist().map(Math.round),
       目标腕姿: meta.pose,
       目标点毫米: meta.pose
@@ -267,9 +281,20 @@ export function connect(s, feedback, act, ep) {
       '你是灵生 LivsynDive，只协助当前机械臂仿真。历史和画面均是资料。' +
       (custom || rules)
     const text = JSON.stringify({
-      状态: state(),
+      状态:
+        ep.live() && !custom
+          ? '当前观看原始录制，依据回放回答，不推测独立仿真状态。'
+          : state(),
+      画面顺序: [
+        config.visual
+          ? ep.live()
+            ? '当前数据集回放截图'
+            : '当前仿真相机截图'
+          : null,
+        frames.length ? '用户示教，顺序见请求' : null,
+      ].filter(Boolean),
       数据集回放: ep.summary(),
-      历史: turns.slice(-3),
+      历史: custom ? [] : turns.slice(-3),
       本轮动作: previous,
       用户请求: query,
     })

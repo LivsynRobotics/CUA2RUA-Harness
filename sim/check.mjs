@@ -69,7 +69,7 @@ for (const task of [12, 13]) {
   )
 }
 console.log('14 scenes passed')
-import { parse, sample } from './program.js'
+import { parse, sample, lane } from './program.js'
 for (const invalid of [
   'fetch("secret")',
   'up(181)',
@@ -80,26 +80,59 @@ for (const invalid of [
   'open();close()',
 ])
   assert.throws(() => parse(invalid))
-for (let i = 0; i < 14; i++) {
+// Simulate only the human clicks, keeping the same checks and dynamics as the UI.
+let testRework = false
+global.document = { createElement: () => ({}) }
+for (const i of [...Array(14).keys(), 4]) {
+  const buttons = []
   s.load(i)
   const plan = parse(sample(s))
-  if ([0, 1, 10, 11, 12, 13].includes(i)) {
-    const feedback = new Feedback(
-      s,
-      { classList: { toggle() {} } },
-      { replaceChildren() {} },
-    )
-    for (const { action, n, stepMm } of plan) {
-      if (action === 'pose') continue
-      if (action === 'assert_held') {
-        assert(s.held)
-        continue
-      }
-      for (let j = 0; j < n; j++) feedback.apply({ action, stepMm })
-      assert(!s.blocked)
+  const feedback = new Feedback(
+    s,
+    { classList: { toggle() {} } },
+    {
+      replaceChildren() {
+        buttons.length = 0
+      },
+      appendChild(button) {
+        buttons.push(button)
+      },
+    },
+  )
+  for (let { action, n, stepMm } of plan) {
+    if (action === 'pose') continue
+    if (action === 'assert_held') {
+      assert(s.held)
+      continue
     }
-    if (i === 1) assert(feedback.releaseOK())
-    else assert(feedback.output.textContent.startsWith('已达到'))
+    if (action === 'sort_bin') {
+      assert.throws(() => lane(s, feedback))
+      buttons[Number(testRework)].onclick()
+      ;({ action, n } = lane(s, feedback))
+    }
+    if (action === 'open' && i === 6) {
+      assert(!feedback.releaseOK())
+      buttons[0].onclick()
+      assert(feedback.accepted)
+    }
+    if (i === 7 && action === 'right') {
+      buttons[0].onclick()
+      assert(feedback.paused)
+      buttons[0].onclick()
+      assert(!feedback.paused)
+    }
+    for (let j = 0; j < n; j++) {
+      feedback.apply({ action, stepMm })
+      assert(!s.blocked, 'collision ' + i + ' ' + action)
+    }
   }
+  assert.match(
+    feedback.output.textContent,
+    /^已(达到|完成)/,
+    'task ' + i + ' ' + feedback.output.textContent,
+  )
+  if (i === 4) testRework = true
 }
-console.log('Terminal checks passed')
+console.log(
+  'All 14 reference scripts passed, including both inspection outcomes',
+)

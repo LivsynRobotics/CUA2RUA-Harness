@@ -109,6 +109,13 @@ export class Teleop {
       this.hand = body('hand')
       this.item =
         task >= 10 ? body('payload') : items[task] ? body(items[task]) : -1
+      this.pressable = new Set(
+        task === 3
+          ? [body('coffee_button_cap'), body('milk_button_cap')]
+          : task === 9
+            ? [this.item]
+            : [],
+      )
       this.fingers = new Set([
         this.hand,
         body('left_finger'),
@@ -128,6 +135,7 @@ export class Teleop {
     mj.mj_resetDataKeyframe(m, d, 0)
     mj.mj_forward(m, d)
     this.target = [...this.position(this.hand), 0, 0, 0]
+    this.home = this.target.map((v, i) => Math.round(i < 3 ? v * 1000 : v))
     this.held = task === 0 || !!this.scenes[task].pose
     this.gripperMode = this.held ? 'close' : 'open'
     this.blocked = false
@@ -265,6 +273,13 @@ export class Teleop {
         if (fingers.has(a) && fingers.has(b)) continue
         if ((a === held && fingers.has(b)) || (b === held && fingers.has(a)))
           continue
+        // Allow intentional fingertip contacts on the spring-loaded buttons and push block.
+        if (
+          this.gripperMode === 'close' &&
+          ((fingers.has(a) && this.pressable.has(b)) ||
+            (fingers.has(b) && this.pressable.has(a)))
+        )
+          continue
         if (a === held || b === held || arm.has(a) || arm.has(b)) return true
       }
       return false
@@ -288,6 +303,7 @@ export class Teleop {
         this.held = false
         for (let i = 0; i < 150; i++) mj.mj_step(m, d)
       } else if (
+        this.task !== 9 &&
         this.item >= 0 &&
         Math.hypot(
           ...this.position(this.item).map((v, i) => v - this.tip()[i]),
@@ -319,6 +335,9 @@ export class Teleop {
         mj.mj_forward(m, d)
         this.blocked = true
         break
+      }
+      if (this.pressable.size && this.gripperMode === 'close') {
+        for (let j = 0; j < 3; j++) mj.mj_step(m, d)
       }
       this.target = candidate
     }

@@ -1,11 +1,11 @@
-import { episodes } from './sim/episodes.js?v=5'
-import { studio } from './sim/studio.js?v=5'
+import { episodes } from './sim/episodes.js?v=6'
+import { studio } from './sim/studio.js?v=6'
 let ep, tools
-import { connect } from './sim/dive-web.js?v=5'
+import { connect } from './sim/dive-web.js?v=6'
 let dive
-import { Feedback } from './sim/feedback.js?v=5'
-import { init } from './sim/engine.js?v=5'
-import { View } from './sim/view.js?v=5'
+import { Feedback } from './sim/feedback.js?v=6'
+import { init } from './sim/engine.js?v=6'
+import { View } from './sim/view.js?v=6'
 const $ = (s) => document.querySelector(s)
 const all = (s) => document.querySelectorAll(s)
 
@@ -104,7 +104,8 @@ function sendAction(payload, auto = false) {
   if (!auto) dive?.stop()
   if (payload.action === 'set_step')
     stepIdx = stepOptions.indexOf(payload.stepMm)
-  if (['reset', 'load_task'].includes(payload.action)) dive?.clear()
+  if (payload.action === 'load_task' || (payload.action === 'reset' && !auto))
+    dive?.clear()
   if (!ready) return
   try {
     const old = sim.task
@@ -121,6 +122,7 @@ function sendAction(payload, auto = false) {
     }
     if (old !== sim.task) view.setModel(sim.m, sim)
     if (payload.action === 'load_task') {
+      $('#scene-select').value = String(sim.task)
       tools.reset()
       ep.select()
     }

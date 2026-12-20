@@ -28,16 +28,27 @@ export function episodes(sim, redraw) {
           ? (j < 7 ? '左' : '右') +
             (j % 7 === 6 ? '夹爪' : ' J' + ((j % 7) + 1))
           : ['ΔX', 'ΔY', 'ΔZ', 'ΔRx', 'ΔRy', 'ΔRz', '夹爪'][j]
-      const row = document.createElement('div')
-      row.innerHTML = '<span>' + label + '</span><i><em></em></i><code></code>'
-      const bar = row.querySelector('em'),
-        value = row.querySelector('code')
-      bar.style.background = colors[j % 7]
+      const row = document.createElement('label')
+      const input = document.createElement('input')
+      const value = document.createElement('code')
+      const values = recording.actions.map((r) => r[j])
+      input.type = 'range'
+      input.min = Math.min(...values)
+      input.max = Math.max(...values)
+      input.step = 'any'
+      input.style.accentColor = colors[j % 7]
+      input.setAttribute('aria-label', label + ' 录制帧定位')
+      input.oninput = () => {
+        const x = Number(input.value)
+        let best = Number(slider.value)
+        for (let k = 0; k < values.length; k++)
+          if (Math.abs(values[k] - x) < Math.abs(values[best] - x)) best = k
+        seek(best)
+      }
+      row.append(label, input, value)
       $('channels').appendChild(row)
-      const max = Math.max(0.1, ...recording.actions.map((v) => Math.abs(v[j])))
       return (x) => {
-        bar.style.width = (50 * Math.abs(x)) / max + '%'
-        bar.style.left = 50 + Math.min(0, (50 * x) / max) + '%'
+        input.value = x
         value.textContent = x.toFixed(3)
       }
     })
@@ -53,9 +64,6 @@ export function episodes(sim, redraw) {
     slider.value = frame
     $('frame').textContent =
       String(frame + 1).padStart(3, '0') + ' / ' + recording.actions.length
-    $('sample').textContent = recording.actions[frame]
-      .map((x) => x.toFixed(3))
-      .join('  ')
     $('cursor').style.left = (frame / Number(slider.max)) * 100 + '%'
     if (master.paused || master.ended) {
       $('play').textContent = '▶ 播放'
@@ -118,14 +126,19 @@ export function episodes(sim, redraw) {
     $('practice').classList.toggle('active', show)
     $('practice').hidden = sim.task < 10
     $('episode-label').hidden = !show
-    $('capture-demo').hidden = !show
+    $('capture-demo').textContent =
+      sim.task >= 10 ? '一键载入原生示教' : '一键载入成功示教'
     $('sim-info').hidden = show
     $('demo').hidden = show
     $('source').textContent = show ? '数据集 ↗' : '任务定义 ↗'
     $('source').href = show
       ? recording?.source || sim.scenes[sim.task].source
       : sim.scenes[sim.task].source || '#'
-    $('scene-select').selectedOptions[0].textContent =
+    const select = $('scene-select')
+    select.value = String(sim.task)
+    for (let i = 10; i < select.options.length; i++)
+      select.options[i].textContent = String(i + 1) + ' · ' + titles[i - 10]
+    select.options[sim.task].textContent =
       String(sim.task + 1).padStart(2, '0') +
       ' · ' +
       (show ? titles[sim.task - 10] : sim.scenes[sim.task].name)
@@ -148,11 +161,13 @@ export function episodes(sim, redraw) {
     master = null
     $('views').replaceChildren()
     $('channels').replaceChildren()
+    $('action-trace').open = false
     $('views').className = ''
     mode(i >= 10)
     if (i < 10) return
     panel.classList.add('loading')
     $('ep-title').textContent = '载入原始示教…'
+    slider.value = 0
     $('episode-label').textContent = ''
     $('preview-data').inert = true
     $('ep-id').textContent = ''
@@ -211,8 +226,7 @@ export function episodes(sim, redraw) {
       if (token !== generation) return
       panel.classList.remove('loading')
       $('preview-data').inert = false
-      $('dims').textContent =
-        data.actions[0].length + ' 维动作 · 各通道归一显示'
+      $('dims').textContent = data.actions[0].length + ' 维录制动作'
       slider.max = data.actions.length - 1
       master.onended = () => {
         if (token === generation) {
@@ -267,6 +281,10 @@ export function episodes(sim, redraw) {
             动作: recording.actions[slider.value],
             提示: '录制数据，与练习仿真独立',
           }
+        : null,
+    reference: () =>
+      recording && idx === sim.task
+        ? { text: recording.instruction, episode: recording.episode }
         : null,
     videos: () => (live() ? track.filter((v) => v.readyState >= 2) : []),
   }

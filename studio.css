@@ -271,9 +271,7 @@ details code {
 #operator:empty {
   display: none;
 }
-#workspace-panel:has(#episode-label:not([hidden])) [data-pane='rua'] {
-  opacity: 0.83;
-}
+
 @media (min-width: 761px) and (max-height: 830px) {
   .right-col {
     gap: 5px;
@@ -352,75 +350,140 @@ details code {
     min-height: 205px;
   }
 }
-.watching [data-pane='rua'] {
-  display: none;
-}
+
 #signals {
   display: none;
 }
 .watching[data-active='rua'] #signals {
   display: flex;
-  gap: 6px;
-  flex-direction: column;
-  flex: 1;
-  padding: 13px 12px;
-  overflow: auto;
-  min-height: 260px;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  background: #122539;
+  border: 1px solid #2a4b67;
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: #b4d9ed;
+  font: 12px/1.5 system-ui;
+}
+#ep-switch {
+  flex: none;
+  color: #8edfff;
+}
+#action-trace summary {
+  color: #a3c2df;
 }
 #channels {
   display: grid;
-  flex: 1;
-  gap: 3px;
-  padding: 5px 0;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 6px 20px;
+  max-height: 112px;
+  overflow: auto;
+  padding: 8px 0;
 }
-#channels div {
+#channels label {
   display: grid;
   align-items: center;
-  gap: 6px;
-  grid-template-columns: 70px 1fr 56px;
+  grid-template-columns: 50px 1fr 54px;
+  gap: 4px;
   color: #cbdcf2;
   font:
     12px ui-monospace,
     monospace;
 }
-#channels i {
-  display: block;
-  height: 6px;
-  background: #222e42;
-  border-radius: 4px;
-  position: relative;
-}
-#channels i:before {
-  position: absolute;
-  top: -3px;
-  height: 12px;
-  width: 1px;
-  background: #9fb3cb;
-  left: 50%;
-  content: '';
-}
-#channels em {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--accent);
+#channels input {
+  min-width: 0;
+  width: 100%;
+  cursor: ew-resize;
 }
 #channels code {
   text-align: right;
 }
-#signals small {
-  color: #9baec4;
+#control-guide {
+  display: block;
+  line-height: 1.6;
+  padding: 9px 2px;
+  cursor: text;
 }
-#ep-switch {
-  margin-top: 7px;
+.terminal {
+  overflow: auto;
 }
-@media (max-width: 760px) {
-  #channels {
-    gap: 8px;
-  }
-  .watching[data-active='rua'] #signals {
-    min-height: 310px;
-    flex: none;
-  }
+#example,
+#capture-demo {
+  background: #12344b;
+  color: #9ce4ff;
+  border-color: #286083;
+  white-space: nowrap;
+}
+#example:hover,
+#capture-demo:hover {
+  background: #1c4b66;
+}
+#bookends {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+}
+#bookends figure {
+  margin: 0;
+  position: relative;
+}
+#bookends img {
+  height: 94px;
+  display: block;
+  background: #05090d;
+  border-radius: 5px;
+}
+#bookends figcaption {
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  background: #080e16d9;
+  color: #eff6ff;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 11px;
+}
+.teaching {
+  gap: 7px;
+}
+.teaching textarea {
+  height: 67px;
+  font-size: 12px;
+}
+.teaching small,
+#teach-status {
+  font-size: 12px;
+  line-height: 1.45;
+}
+#teach-status:empty {
+  display: none;
+}
+.teach-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 4px 0;
+}
+.teach-actions button {
+  flex: auto;
+  padding: 9px 4px;
+}
+#preview-video {
+  background: #05090d;
+  height: 125px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.watching #grip-state::before {
+  content: '仿真 · ';
+  color: #a5b7ce;
+}
+#preview-video {
+  object-fit: contain;
 }

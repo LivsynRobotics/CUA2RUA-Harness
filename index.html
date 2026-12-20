@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>C2R MuJoCo</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="teleop.css?v=5" />
-    <link rel="stylesheet" href="studio.css?v=5" />
+    <link rel="stylesheet" href="teleop.css?v=6" />
+    <link rel="stylesheet" href="studio.css?v=6" />
   </head>
   <body>
     <div id="boot" role="status">
       <div>
-        <img class="brand" src="sim/livsyn.png?v=5" alt="Livsyn 灵生" />
+        <img class="brand" src="sim/livsyn.png?v=6" alt="Livsyn 灵生" />
         <h1>C2R · MuJoCo</h1>
         <p id="activity">加载仿真引擎和 14 个场景…</p>
         <a href="" hidden>重新加载</a>　<a href="./classic.html">经典版</a>
@@ -48,7 +48,10 @@
             <div class="graph">
               <canvas id="trace"></canvas><i id="cursor"></i>
             </div>
-            <div class="sample"><b id="dims"></b><code id="sample"></code></div>
+            <details id="action-trace">
+              <summary><b id="dims"></b> · 拖动通道定位最接近的录制帧</summary>
+              <div id="channels"></div>
+            </details>
           </section>
         </section>
         <section class="cam-grid-6" id="cam-grid">
@@ -203,7 +206,7 @@
       <aside class="right-col" id="workspace-panel">
         <section class="brand-card">
           <div class="brand-pill">
-            <img src="sim/livsyn.png?v=5" alt="LIVSYN 灵生" draggable="false" />
+            <img src="sim/livsyn.png?v=6" alt="LIVSYN 灵生" draggable="false" />
           </div>
         </section>
         <section class="ctrl-card">
@@ -236,22 +239,19 @@
           ><button data-tab="cua">CUA 终端</button
           ><button data-tab="teach">示教轨迹</button>
         </nav>
-        <section id="signals" class="ctrl-card">
-          <b>逐帧动作</b>
-          <div id="channels"></div>
-          <small
-            >回放模式 · 各通道按自身峰值显示。手动操作和终端运行将切换至独立的
-            Panda 练习场景。</small
-          ><button class="primary" id="ep-switch">进入 MuJoCo 练习 →</button>
-        </section>
+        <aside id="signals">
+          <span>原始回放中 · 点击任一动作将切换到单臂 Panda 仿真并执行。</span>
+          <button class="chip-btn" id="ep-switch">进入仿真 →</button>
+        </aside>
         <section data-pane="cua" hidden class="pane terminal">
           <header class="row">
             <b>›_ SIM TERMINAL</b
-            ><button class="chip-btn" id="example">载入示例</button>
+            ><button class="chip-btn" id="example">一键载入正确代码</button>
           </header>
           <textarea
             spellcheck="false"
             id="editor"
+            placeholder="描述任务后让灵生独立编写，或在这里手写控制代码。"
             aria-label="仿真代码"
             maxlength="8000"
           ></textarea>
@@ -261,23 +261,14 @@
           </div>
           <pre id="term-log" role="log">&gt; 就绪 · ⌘ / Ctrl + Enter 运行</pre>
           <details>
-            <summary>仿真语法</summary>
-            <p>
-              每行一次调用。平移使用步数，旋转使用 3°
-              的整数倍。仅在当前仿真中运行。
-            </p>
-            <code
-              >reset() step(20) pose() right(1) left(1) up(1) down(1) forward(1)
-              backward(1) roll(-3) pitch(6) yaw(3) open() close()
-              assert_held()</code
-            >
+            <summary>模型上下文 · 遥操作按键与指令</summary>
+            <code id="control-guide"></code>
           </details>
         </section>
         <section data-pane="teach" hidden class="pane teaching">
           <header class="row">
             <b>示教轨迹</b
-            ><button class="chip-btn" id="capture-demo" hidden>
-              引用当前示教</button
+            ><button class="chip-btn" id="capture-demo">一键载入成功示教</button
             ><button id="clear-teach" class="chip-btn">清空</button>
           </header>
           <label
@@ -303,6 +294,16 @@
                 hidden
                 alt="图片示教"
               />
+              <div id="bookends" hidden>
+                <figure>
+                  <img id="first-frame" alt="示教初态" />
+                  <figcaption>初态</figcaption>
+                </figure>
+                <figure>
+                  <img id="last-frame" alt="示教终态" />
+                  <figcaption>终态</figcaption>
+                </figure>
+              </div>
             </div>
           </div>
           <div class="slot">
@@ -331,11 +332,14 @@
             </div>
           </div>
           <small
-            >生成时将文字、图片及视频的 6
-            个采样帧发给当前模型。纯控制代码可直接导入。</small
+            >发送文字、图片和按时间顺序抽取的 6 帧视频。运行仅控制当前仿真，Esc
+            可中断。</small
           >
-          <button id="from-teach" class="primary">生成代码到终端</button
-          ><output id="teach-status"></output>
+          <output id="teach-status" role="status"></output>
+          <div class="row teach-actions">
+            <button id="from-teach" class="chip-btn">仅生成代码</button>
+            <button id="teach-run" class="primary">让灵生学习并执行 ▷</button>
+          </div>
         </section>
         <section data-pane="rua" class="ctrl-card">
           <header class="ctrl-head">
@@ -432,6 +436,6 @@
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=5"></script>
+    <script type="module" src="./teleop.js?v=6"></script>
   </body>
 </html>

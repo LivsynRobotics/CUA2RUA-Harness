@@ -8,6 +8,7 @@ export class Feedback {
   }
   reset() {
     this.finalWrist = null
+    this.pressed = 0
     this.peak = 0
     this.bin = null
     this.accepted = false
@@ -120,6 +121,24 @@ export class Feedback {
     const start = s.position(s.hand)
     s.action(payload)
     if (['reset', 'load_task'].includes(payload.action)) return this.reset()
+    if (s.task === 3 && s.gripperMode === 'close') {
+      for (const [i, body] of [...s.pressable].entries()) {
+        const pressed =
+          s.d.qpos[s.m.jnt_qposadr[s.m.body_jntadr[body]]] >= 0.003
+        if (pressed && i === this.pressed) this.pressed++
+      }
+      if (this.pressed)
+        this.message(
+          this.pressed === 2
+            ? '已完成 · 咖啡和牛奶键已依次按下'
+            : '咖啡键已按下，请按牛奶键',
+        )
+    }
+    if (s.task === 9) {
+      this.message(
+        this.releaseOK() ? '已完成 · 滑块进入绿圈' : '将滑块推入绿圈',
+      )
+    }
     if (!held && s.held) this.pickup()
     if (
       this.paused &&
@@ -131,7 +150,8 @@ export class Feedback {
       if (s.task === 6 && this.accepted && !this.inReach()) this.pickup()
       if (s.task === 1)
         this.message(
-          '水瓶抬高 ' +
+          (this.releaseOK() ? '已完成 · ' : '') +
+            '水瓶抬高 ' +
             Math.max(0, Math.round((s.position(s.item)[2] - 0.062) * 1000)) +
             ' mm',
         )
