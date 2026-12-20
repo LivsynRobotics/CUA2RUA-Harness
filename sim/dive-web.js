@@ -2,13 +2,14 @@ import { observe, inputs } from './screen.js?v=8'
 import { controls } from './guide.js?v=9'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-function routeURL(value) {
+function routeURL(value, route) {
   const u = new URL(value)
   if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash)
     throw Error('请使用不含凭证和查询参数的 HTTPS 地址。')
   u.pathname = u.pathname.replace(/\/+$/, '')
-  if (!u.pathname.endsWith('/chat/completions'))
-    u.pathname = u.pathname.replace(/\/$/, '') + '/chat/completions'
+  const endpoint = route === 'codex' ? '/responses' : '/chat/completions'
+  if (!u.pathname.endsWith(endpoint))
+    u.pathname = u.pathname.replace(/\/$/, '') + endpoint
   return u.href
 }
 
@@ -53,7 +54,7 @@ export function connect(stopTerminal) {
     message('已停止。')
   }
   function fields() {
-    const remote = ['router', 'api'].includes(route.value)
+    const remote = ['router', 'api', 'codex'].includes(route.value)
     $('api-fields').hidden = !remote
     for (const e of $('api-fields').querySelectorAll('input'))
       e.disabled = !remote
@@ -61,7 +62,9 @@ export function connect(stopTerminal) {
     $('notice').textContent =
       route.value === 'native'
         ? local.status
-        : '密钥直接发往上方服务商，不经项目服务器。'
+        : route.value === 'codex'
+          ? '使用支持图片输入的 Codex 模型和 Responses API 密钥。网页版无法使用本机 ChatGPT 登录。'
+          : '密钥直接发往上方服务商，不经项目服务器。'
     $('config-error').textContent = ''
   }
   route.onchange = () => {
@@ -94,9 +97,9 @@ export function connect(stopTerminal) {
     try {
       const r = route.value
       const next = { route: r }
-      if (['api', 'router'].includes(r)) {
+      if (['api', 'router', 'codex'].includes(r)) {
         const base = $('base').value.trim(),
-          url = routeURL(base),
+          url = routeURL(base, r),
           model = $('model-id').value.trim(),
           key = $('token').value.trim()
         if (!model || !key) throw Error('请填写模型和密钥。')
@@ -149,7 +152,21 @@ export function connect(stopTerminal) {
     if (cloud) headers.Authorization = 'Bearer ' + config.key
     const format =
       '每轮只返回 JSON。点击或滚动用 {"action":"click","x":500,"y":500,"reason":"目的"}，动作可为 click、doubleClick、scrollUp、scrollDown。坐标相对整张截图，左上 0,0 右下 1000,1000，均为整数。输入用 {"action":"type","text":"代码","reason":"目的"}。完成或受阻用 {"answer":"说明"}。'
-    const data = cloud
+    const responses = config.route === 'codex'
+    const data = responses
+      ? {
+          model: config.model,
+          store: false,
+          instructions: instruction + (control ? format : ''),
+          input: [{
+            role: 'user',
+            content: [
+              { type: 'input_text', text },
+              { type: 'input_image', image_url: shot },
+            ],
+          }],
+        }
+      : cloud
       ? {
           model: config.model,
           messages: [
@@ -190,7 +207,14 @@ export function connect(stopTerminal) {
       )
     const obj = await r.json()
     if (!cloud) return obj
-    const answer = obj.choices?.[0]?.message?.content?.trim()
+    if (responses && obj.status && obj.status !== 'completed')
+      throw Error('Codex 未完成本次请求，请检查额度和模型配置')
+    const answer = responses
+      ? obj.output?.filter(item => item.type === 'message')
+          .flatMap(item => item.content || [])
+          .filter(part => part.type === 'output_text')
+          .map(part => part.text).join('').trim()
+      : obj.choices?.[0]?.message?.content?.trim()
     if (!answer) throw Error('模型未返回内容')
     if (!control) return { answer }
     try {

@@ -19,34 +19,14 @@ export async function init() {
   const { manifest, files } = JSON.parse(
     new TextDecoder().decode(raw.subarray(4, start)),
   )
-  // Only the opening exercise gets the wider cup. Keep the source archive intact.
-  const first = manifest[0]
-  first.goal = '将刀尖移到筒口上方，直接张开夹爪。落入筒内即成功，无需下降。'
+  manifest[0].goal = '将刀尖移到筒口上方，张开夹爪。落在筒内即可，不用对准正中心或降到指定高度。'
   for (const [name, len] of files) {
     const path = '/assets/' + name
     mj.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
-    let bytes = raw.subarray(start, start + len)
-    if (name === first.xml_path) bytes = practiceCup(bytes)
-    mj.FS.writeFile(path, bytes, { canOwn: true })
+    mj.FS.writeFile(path, raw.subarray(start, start + len), { canOwn: true })
     start += len
   }
   return new Teleop(mj, manifest)
-}
-
-// Scale the cup meshes and every collision proxy in the horizontal plane
-// before MuJoCo compiles the scene. The rim and floor keep their original Z.
-function practiceCup(bytes) {
-  const scale = 2
-  const xy = (_, attr, x, y, z) =>
-    `${attr}="${Number(x) * scale} ${Number(y) * scale} ${z}"`
-  const xml = new TextDecoder().decode(bytes)
-    .replace(/<mesh name="tc_cup_(?:body|rim)"/g, tag =>
-      tag + ` scale="${scale} ${scale} 1"`)
-    .replace(/<geom name="cup_col_base"[^>]+>/, tag =>
-      tag.replace(/size="([\d.]+) /, (_, r) => `size="${Number(r) * scale} `))
-    .replace(/<geom name="cup_col_wall_\d+"[^>]+>/g, tag =>
-      tag.replace(/(pos|size)="([^ ]+) ([^ ]+) ([^"]+)"/g, xy))
-  return new TextEncoder().encode(xml)
 }
 
 const items = [

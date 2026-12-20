@@ -253,7 +253,7 @@
         <section data-pane="teach" hidden class="pane teaching">
           <header class="row">
             <b>示教轨迹</b
-            ><a href="./data/C2R-teaching.zip?v=9" download>下载示教素材 ↓</a
+            ><a href="./data/C2R-teaching.zip?v=10" download>下载示教素材 ↓</a
             ><button id="clear-teach" class="chip-btn">清空</button>
           </header>
           <div id="drop-zone">
@@ -346,6 +346,7 @@
         <label
           >模型通道<select id="route">
             <option value="api">自定义 API · OpenAI 兼容</option>
+            <option value="codex">Codex · Responses API</option>
             <option value="router">OpenRouter</option>
           </select></label
         >
@@ -361,7 +362,7 @@
             >模型 ID<input
               id="model-id"
               required
-              placeholder="输入服务商提供的模型名称"
+              placeholder="输入服务商提供的视觉模型 ID"
           /></label>
           <label
             >API Key<input
@@ -372,8 +373,7 @@
               placeholder="仅保留在当前页面内存中"
           /></label>
           <p>
-            使用支持浏览器跨域请求的 Chat Completions
-            接口。请核对域名，使用限额密钥。刷新页面后需重新填写。
+            使用支持浏览器跨域请求的接口。请核对域名，使用限额密钥。刷新页面后需重新填写。
           </p>
         </div>
         <p id="notice"></p>
@@ -389,6 +389,6 @@
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=9"></script>
+    <script type="module" src="./teleop.js?v=10"></script>
   </body>
 </html>

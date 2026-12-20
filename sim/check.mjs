@@ -30,12 +30,17 @@ function drop(right, backward, down, expected) {
   assert.equal(f.output.textContent.startsWith('已完成'), expected,
     [right, backward, down, f.output.textContent].join(' '))
 }
-for (let r = 6; r <= 10; r++)
-  for (let b = 2; b <= 6; b++) drop(r, b, 0, true)
+s.load(0)
+assert(Math.abs(s.cup.radius - 0.0397) < 0.0001, 'Keep the original cup diameter')
+for (let r = 7; r <= 9; r++)
+  for (let b = 3; b <= 5; b++) drop(r, b, 0, true)
+// Rim contacts can deflect the bit into the cup. Count the actual outcome.
+for (const [r, b] of [[6, 4], [10, 4], [8, 2], [8, 6]]) drop(r, b, 0, true)
 for (const down of [-6, 4, 6]) drop(8, 4, down, true)
 drop(0, 0, 0, false)
 drop(2, 4, 0, false)
-console.log('Scene 01 passed 25 overhead drops, 3 other heights and 2 misses')
+drop(6, 2, 0, false)
+console.log('Scene 01 passed 9 overhead drops, 4 rim drops, 3 other heights and 3 misses')
 
 for (let i = 0; i < 10; i++) {
   s.load(i)

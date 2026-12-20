@@ -1,10 +1,10 @@
 import { episodes } from './sim/episodes.js?v=8'
 import { studio } from './sim/studio.js?v=9'
 let ep, tools
-import { connect } from './sim/dive-web.js?v=9'
+import { connect } from './sim/dive-web.js?v=10'
 let dive
-import { Feedback } from './sim/feedback.js?v=9'
-import { init } from './sim/engine.js?v=9'
+import { Feedback } from './sim/feedback.js?v=10'
+import { init } from './sim/engine.js?v=10'
 import { View } from './sim/view.js?v=8'
 const $ = (s) => document.querySelector(s)
 const all = (s) => document.querySelectorAll(s)
