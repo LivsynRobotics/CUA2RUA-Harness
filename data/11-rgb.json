@@ -1,0 +1,1 @@
+{"fps": 25, "episode": 0, "source": "https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/tree/main/data/RoboDojo/deposit_coin/arx_x5", "views": ["头部", "左腕", "右腕"], "instruction": "Pick up the coin from the holder and insert it precisely into the coin bank.", "frames": 191}

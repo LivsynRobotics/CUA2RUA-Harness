@@ -149,12 +149,7 @@ export class Feedback {
       this.peak = Math.max(this.peak, s.position(s.item)[2])
       if (s.task === 6 && this.accepted && !this.inReach()) this.pickup()
       if (s.task === 1)
-        this.message(
-          (this.releaseOK() ? '已完成 · ' : '') +
-            '水瓶抬高 ' +
-            Math.max(0, Math.round((s.position(s.item)[2] - 0.062) * 1000)) +
-            ' mm',
-        )
+        this.message(this.releaseOK() ? '已完成 · 水瓶已抬起' : '')
     }
     if (releasing && s.task >= 12) {
       const [x, y, z] = s.position(s.item)

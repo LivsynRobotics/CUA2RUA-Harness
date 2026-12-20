@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>C2R MuJoCo</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="teleop.css?v=6" />
-    <link rel="stylesheet" href="studio.css?v=6" />
+    <link rel="stylesheet" href="teleop.css?v=7" />
+    <link rel="stylesheet" href="studio.css?v=7" />
   </head>
   <body>
     <div id="boot" role="status">
       <div>
-        <img class="brand" src="sim/livsyn.png?v=6" alt="Livsyn 灵生" />
+        <img class="brand" src="sim/livsyn.png?v=7" alt="Livsyn 灵生" />
         <h1>C2R · MuJoCo</h1>
         <p id="activity">加载仿真引擎和 14 个场景…</p>
         <a href="" hidden>重新加载</a>　<a href="./classic.html">经典版</a>
@@ -45,13 +45,6 @@
                 <option value="2">2×</option>
               </select>
             </div>
-            <div class="graph">
-              <canvas id="trace"></canvas><i id="cursor"></i>
-            </div>
-            <details id="action-trace">
-              <summary><b id="dims"></b> · 拖动通道定位最接近的录制帧</summary>
-              <div id="channels"></div>
-            </details>
           </section>
         </section>
         <section class="cam-grid-6" id="cam-grid">
@@ -59,7 +52,6 @@
             <header class="card-head">
               <span class="cam-title"><i class="dot"></i>前视</span>
               <div class="head-actions">
-                <button class="chip-btn" data-depth="front">深度</button>
                 <button
                   class="icon-btn"
                   aria-label="切换大图"
@@ -78,7 +70,6 @@
             <header class="card-head">
               <span class="cam-title"><i class="dot"></i>俯视</span>
               <div class="head-actions">
-                <button class="chip-btn" data-depth="top">深度</button>
                 <button
                   class="icon-btn"
                   aria-label="切换大图"
@@ -97,7 +88,6 @@
             <header class="card-head">
               <span class="cam-title"><i class="dot"></i>左视</span>
               <div class="head-actions">
-                <button class="chip-btn" data-depth="left">深度</button>
                 <button
                   class="icon-btn"
                   aria-label="切换大图"
@@ -116,7 +106,6 @@
             <header class="card-head">
               <span class="cam-title"><i class="dot"></i>右前斜视</span>
               <div class="head-actions">
-                <button class="chip-btn" data-depth="oblique_r">深度</button>
                 <button
                   class="icon-btn"
                   aria-label="切换大图"
@@ -135,7 +124,6 @@
             <header class="card-head">
               <span class="cam-title"><i class="dot"></i>左前斜视</span>
               <div class="head-actions">
-                <button class="chip-btn" data-depth="oblique_l">深度</button>
                 <button
                   class="icon-btn"
                   aria-label="切换大图"
@@ -156,7 +144,6 @@
                 ><i class="dot dot-blue"></i>自由视角</span
               >
               <div class="head-actions">
-                <button class="chip-btn" data-depth="free">深度</button>
                 <button
                   class="icon-btn"
                   aria-label="切换大图"
@@ -180,25 +167,25 @@
           <div class="divebar">
             <strong><i class="dot dot-blue"></i> LivsynDive</strong>
             <button class="chip-btn" id="setup">配置 API</button>
-            <span id="provider">本页未连接</span
+            <span id="capture-state">RGB · 未共享</span
+            ><span id="provider">本页未连接</span
+            ><button class="chip-btn" id="observe" hidden>查看输入</button
             ><button class="chip-btn" id="history">记录</button>
           </div>
           <div id="messages" role="log"></div>
           <form id="chat">
             <select aria-label="对话模式" id="mode">
-              <option value="code">写代码</option>
-              <option value="ask">问答</option>
-              <option value="act">操作</option>
-              <option value="run">连续操作</option>
+              <option value="cua">CUA 操作</option>
+              <option value="ask">看屏问答</option>
             </select>
             <input
               id="query"
-              placeholder="询问当前场景，或切换到操作模式"
+              placeholder="描述任务，灵生将看屏、点击并输入"
               maxlength="1000"
               required
               autocomplete="off"
             />
-            <button id="submit" class="primary">发送</button
+            <button id="submit" class="primary">开始</button
             ><button type="button" id="stop" hidden>停止</button>
           </form>
         </section>
@@ -206,7 +193,7 @@
       <aside class="right-col" id="workspace-panel">
         <section class="brand-card">
           <div class="brand-pill">
-            <img src="sim/livsyn.png?v=6" alt="LIVSYN 灵生" draggable="false" />
+            <img src="sim/livsyn.png?v=7" alt="LIVSYN 灵生" draggable="false" />
           </div>
         </section>
         <section class="ctrl-card">
@@ -221,14 +208,12 @@
           </header>
           <div id="bench" hidden>
             <button class="chip-btn" id="practice">切换到仿真</button
-            ><a id="source" target="_blank" rel="noopener noreferrer"></a
-            ><button class="chip-btn" id="demo">重置并演示 ▷</button>
+            ><a id="source" target="_blank" rel="noopener noreferrer"></a>
           </div>
           <p id="episode-label" hidden></p>
           <div id="sim-info">
             <p id="goal"></p>
-            <div id="angles"></div>
-            <output id="pose" aria-live="polite"></output>
+
             <output id="feedback" aria-live="polite"></output>
             <div id="operator"></div>
           </div>
@@ -245,106 +230,66 @@
         </aside>
         <section data-pane="cua" hidden class="pane terminal">
           <header class="row">
-            <b>›_ SIM TERMINAL</b
-            ><button class="chip-btn" id="example">一键载入正确代码</button>
+            <b>›_ SIM TERMINAL</b>
+            <button id="erase" class="chip-btn">清空代码</button>
           </header>
           <textarea
-            spellcheck="false"
             id="editor"
-            placeholder="描述任务后让灵生独立编写，或在这里手写控制代码。"
+            spellcheck="false"
             aria-label="仿真代码"
             maxlength="8000"
+            placeholder="在此输入控制代码，或在左侧给灵生下达任务。"
           ></textarea>
           <div class="row">
-            <button class="chip-btn" id="write-code">让灵生写代码</button
-            ><button class="primary" id="run-code">运行 ▷</button>
+            <small>⌘ / Ctrl + Enter 运行</small>
+            <button class="primary" id="run-code">运行 ▷</button>
           </div>
-          <pre id="term-log" role="log">&gt; 就绪 · ⌘ / Ctrl + Enter 运行</pre>
+          <pre id="term-log" role="log">&gt; 就绪</pre>
           <details>
-            <summary>模型上下文 · 遥操作按键与指令</summary>
+            <summary>遥操作按键与终端语法</summary>
             <code id="control-guide"></code>
           </details>
         </section>
         <section data-pane="teach" hidden class="pane teaching">
           <header class="row">
             <b>示教轨迹</b
-            ><button class="chip-btn" id="capture-demo">一键载入成功示教</button
+            ><a href="./data/C2R-teaching.zip" download>下载示教素材 ↓</a
             ><button id="clear-teach" class="chip-btn">清空</button>
           </header>
+          <div id="drop-zone">
+            从本地文件夹拖入 TXT、JPG 和 MP4<br /><small
+              >支持同时拖入四个文件，也可分开拖入</small
+            >
+          </div>
           <label
-            >文字<textarea
+            >任务描述<textarea
               id="teach-text"
               maxlength="3000"
-              placeholder="粘贴任务描述或逐行仿真代码"
+              placeholder="拖入任务.txt 或粘贴文字"
             ></textarea>
           </label>
-          <div class="slot">
-            <div class="row">
-              <b>图片</b><button id="del-image" class="chip-btn">移除</button>
-            </div>
-            <div
-              class="drop"
-              id="drop-image"
-              tabindex="0"
-              aria-label="粘贴图片"
-            >
-              <span id="hint-image">粘贴、拖入或选择图片</span>
-              <input type="file" id="file-image" hidden accept="image/*" /><img
-                id="preview-image"
-                hidden
-                alt="图片示教"
-              />
-              <div id="bookends" hidden>
-                <figure>
-                  <img id="first-frame" alt="示教初态" />
-                  <figcaption>初态</figcaption>
-                </figure>
-                <figure>
-                  <img id="last-frame" alt="示教终态" />
-                  <figcaption>终态</figcaption>
-                </figure>
-              </div>
-            </div>
+          <div id="bookends">
+            <figure tabindex="0" data-slot="0">
+              <img hidden alt="初态" />
+              <figcaption>初态</figcaption>
+            </figure>
+            <figure tabindex="0" data-slot="1">
+              <img hidden alt="终态" />
+              <figcaption>终态</figcaption>
+            </figure>
           </div>
-          <div class="slot">
-            <div class="row">
-              <b>视频</b><button id="del-video" class="chip-btn">移除</button>
-            </div>
-            <div
-              class="drop"
-              id="drop-video"
-              tabindex="0"
-              aria-label="粘贴视频"
-            >
-              <span id="hint-video">粘贴、拖入或选择视频</span>
-              <input
-                type="file"
-                id="file-video"
-                hidden
-                accept="video/*"
-              /><video
-                controls
-                muted
-                playsinline
-                hidden
-                id="preview-video"
-              ></video>
-            </div>
-          </div>
-          <small
-            >发送文字、图片和按时间顺序抽取的 6 帧视频。运行仅控制当前仿真，Esc
-            可中断。</small
-          >
+          <video id="preview-video" muted playsinline controls hidden></video>
+          <div id="film" hidden></div>
           <output id="teach-status" role="status"></output>
-          <div class="row teach-actions">
-            <button id="from-teach" class="chip-btn">仅生成代码</button>
-            <button id="teach-run" class="primary">让灵生学习并执行 ▷</button>
-          </div>
+          <small
+            >文件留在本页。灵生只能从当前可见画面读取示教。点击缩略图可放大，Esc
+            返回。</small
+          >
         </section>
         <section data-pane="rua" class="ctrl-card">
           <header class="ctrl-head">
             <b>夹爪</b>
-            <span class="accent" id="grip-state">闭合</span>
+            <span class="accent">RGB</span>
           </header>
           <div class="btn-grid-2">
             <button class="tactile" data-act="open">张开 (Q)</button>
@@ -377,6 +322,21 @@
         </section>
       </aside>
     </div>
+    <div id="pointer" hidden></div>
+    <button id="zoom-frame" hidden aria-label="关闭大图">
+      <img alt="示教大图" /><span>点击返回</span>
+    </button>
+    <dialog id="audit">
+      <header class="row">
+        <b>上一步发给模型的内容</b
+        ><button class="chip-btn" id="dismiss-audit">关闭</button>
+      </header>
+      <p>
+        黑色遮罩覆盖助手区。下面是网页发送的截图、任务、操作记录和通用说明。服务商协议与身份设定由所选通道补充。
+      </p>
+      <img id="audit-shot" alt="实际发出的截图" />
+      <pre id="audit-content"></pre>
+    </dialog>
     <dialog id="config">
       <form id="settings" autocomplete="off">
         <div class="divebar">
@@ -416,26 +376,19 @@
             接口。请核对域名，使用限额密钥。刷新页面后需重新填写。
           </p>
         </div>
-        <label class="check"
-          ><input
-            type="checkbox"
-            id="visual"
-          />随请求附上仿真画面（需视觉模型）</label
-        >
         <p id="notice"></p>
         <p>
-          发送时，所选模型会收到指令、近期对话和仿真状态。连续操作最多请求 8
-          次，可能产生费用。按 Esc 或手动操作可接管。
+          仅共享当前仿真标签页。每步发送一张可见截图、当前任务和本轮操作记录。问答只看一帧。CUA
+          至多请求 12 次，可能产生费用。按 Esc 停止。
         </p>
         <output id="config-error" role="alert"></output>
         <div class="divebar">
           <button type="button" class="chip-btn" id="forget">断开并清空</button
-          ><a href="./classic.html">经典版 ↗</a
-          ><button class="primary">使用此配置</button>
+          ><span>RGB only</span><button class="primary">使用此配置</button>
         </div>
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=6"></script>
+    <script type="module" src="./teleop.js?v=7"></script>
   </body>
 </html>

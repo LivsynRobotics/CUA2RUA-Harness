@@ -1,16 +1,15 @@
-import { episodes } from './sim/episodes.js?v=6'
-import { studio } from './sim/studio.js?v=6'
+import { episodes } from './sim/episodes.js?v=7'
+import { studio } from './sim/studio.js?v=7'
 let ep, tools
-import { connect } from './sim/dive-web.js?v=6'
+import { connect } from './sim/dive-web.js?v=7'
 let dive
-import { Feedback } from './sim/feedback.js?v=6'
-import { init } from './sim/engine.js?v=6'
-import { View } from './sim/view.js?v=6'
+import { Feedback } from './sim/feedback.js?v=7'
+import { init } from './sim/engine.js?v=7'
+import { View } from './sim/view.js?v=7'
 const $ = (s) => document.querySelector(s)
 const all = (s) => document.querySelectorAll(s)
 
 const CAMS = ['front', 'top', 'left', 'oblique_r', 'oblique_l', 'free']
-const depthState = Object.fromEntries(CAMS.map((c) => [c, false]))
 const stepOptions = [10, 20, 40]
 let stepIdx = 1
 let sim, view, feedback
@@ -18,7 +17,7 @@ let ready = false
 let expandedCam = null
 
 function refreshCam(cam) {
-  if (view) view.draw($('#cam-' + cam), cam, depthState[cam])
+  if (view) view.draw($('#cam-' + cam), cam, false)
 }
 function refreshAll() {
   for (const cam of CAMS) refreshCam(cam)
@@ -47,46 +46,7 @@ function applyStatus(st) {
     $('#source').textContent = meta.group + ' 改编 · 原任务 ↗'
     $('#source').href = meta.source
   }
-  const wrist = (feedback.finalWrist || st.wrist()).map(Math.round)
-  $('#angles').replaceChildren()
-  if (meta.pose) {
-    const labels = ['滚转', '俯仰', '偏航']
-    labels.forEach((label, i) => {
-      const el = document.createElement('span')
-      el.textContent =
-        label + ' ' + wrist[i + 3] + '° / ' + meta.pose[i + 3] + '°'
-      el.classList.toggle(
-        'match',
-        Math.abs(wrist[i + 3] - meta.pose[i + 3]) <= 1,
-      )
-      $('#angles').appendChild(el)
-    })
-  }
-  const gLabel = st.gripperMode === 'open' ? '张开' : '闭合'
-  $('#grip-state').textContent = st.held
-    ? '持有' + st.scenes[st.task].item
-    : gLabel
-  $('#goal').textContent = st.scenes[st.task].goal
-  const pose = $('#pose')
-  pose.classList.toggle('blocked', st.blocked)
-  pose.textContent = st.blocked
-    ? '检测到碰撞，已停止移动'
-    : '腕部 XYZ  ·  ' +
-      Array.from(st.position(st.hand), (v) => Math.round(v * 1000)).join(
-        ' / ',
-      ) +
-      ' mm'
-  if (meta.pose && st.held && !st.blocked)
-    pose.textContent = st.aligned()
-      ? '位置与姿态对齐，可以松手'
-      : '腕部还需移动 XYZ  ' +
-        meta.pose
-          .slice(0, 3)
-          .map((t, i) => t - wrist[i])
-          .join(' / ') +
-        ' mm'
-  if (meta.pose && feedback.finalWrist)
-    pose.textContent = '松手时 XYZ  ' + wrist.slice(0, 3).join(' / ') + ' mm'
+  $('#goal').textContent = meta.goal
   $('#step-toggle').textContent =
     `平移 ${Math.round(st.stepMm)}mm · 旋转 ${Math.round(st.rotDeg)}°`
 }
@@ -101,11 +61,10 @@ function error(e) {
   $('#boot a').hidden = false
 }
 function sendAction(payload, auto = false) {
-  if (!auto) dive?.stop()
+  if (!auto) tools?.stop()
   if (payload.action === 'set_step')
     stepIdx = stepOptions.indexOf(payload.stepMm)
-  if (payload.action === 'load_task' || (payload.action === 'reset' && !auto))
-    dive?.clear()
+  if (payload.action === 'load_task') dive?.clear()
   if (!ready) return
   try {
     const old = sim.task
@@ -181,15 +140,6 @@ all('[data-act]').forEach((btn) => {
   btn.addEventListener('click', () => sendAction({ action: btn.dataset.act }))
 })
 
-all('[data-depth]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const cam = btn.dataset.depth
-    depthState[cam] = !depthState[cam]
-    btn.classList.toggle('active', depthState[cam])
-    refreshCam(cam)
-  })
-})
-
 all('[data-expand]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const cam = btn.dataset.expand
@@ -239,7 +189,11 @@ const keyMap = {
 window.addEventListener('keydown', (e) => {
   if (!ready || e.metaKey || e.altKey || e.ctrlKey) return
   if ($('#config').open || e.isComposing) return
-  if (e.key === 'Escape') dive.stop()
+  if (e.key === 'Escape') {
+    dive.stop()
+    tools.stop()
+    $('#zoom-frame').hidden = true
+  }
   if (e.key === 'Escape' && expandedCam)
     $('[data-expand="' + expandedCam + '"]').click()
   if (
@@ -267,11 +221,10 @@ try {
   applyStatus(sim)
   refreshAll()
   ep = episodes(sim, refreshAll)
-  dive = connect(sim, feedback, (p) => sendAction(p, true), ep)
-  tools = studio(sim, feedback, dive, ep)
-  dive.studio = tools
+  tools = studio(sim, feedback, (p) => sendAction(p, true), ep)
+  dive = connect(tools.stop)
   $('#practice').onclick = () => {
-    dive.stop()
+    tools.stop()
     ep.mode(!ep.live())
   }
   ep.select()

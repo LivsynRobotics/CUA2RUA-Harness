@@ -135,7 +135,6 @@ export class Teleop {
     mj.mj_resetDataKeyframe(m, d, 0)
     mj.mj_forward(m, d)
     this.target = [...this.position(this.hand), 0, 0, 0]
-    this.home = this.target.map((v, i) => Math.round(i < 3 ? v * 1000 : v))
     this.held = task === 0 || !!this.scenes[task].pose
     this.gripperMode = this.held ? 'close' : 'open'
     this.blocked = false
