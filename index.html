@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>C2R MuJoCo</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="teleop.css?v=7" />
-    <link rel="stylesheet" href="studio.css?v=7" />
+    <link rel="stylesheet" href="teleop.css?v=8" />
+    <link rel="stylesheet" href="studio.css?v=8" />
   </head>
   <body>
     <div id="boot" role="status">
       <div>
-        <img class="brand" src="sim/livsyn.png?v=7" alt="Livsyn 灵生" />
+        <img class="brand" src="sim/livsyn.png?v=8" alt="Livsyn 灵生" />
         <h1>C2R · MuJoCo</h1>
         <p id="activity">加载仿真引擎和 14 个场景…</p>
         <a href="" hidden>重新加载</a>　<a href="./classic.html">经典版</a>
@@ -167,7 +167,7 @@
           <div class="divebar">
             <strong><i class="dot dot-blue"></i> LivsynDive</strong>
             <button class="chip-btn" id="setup">配置 API</button>
-            <span id="capture-state">RGB · 未共享</span
+            <span id="capture-state">页内 RGB</span
             ><span id="provider">本页未连接</span
             ><button class="chip-btn" id="observe" hidden>查看输入</button
             ><button class="chip-btn" id="history">记录</button>
@@ -193,7 +193,7 @@
       <aside class="right-col" id="workspace-panel">
         <section class="brand-card">
           <div class="brand-pill">
-            <img src="sim/livsyn.png?v=7" alt="LIVSYN 灵生" draggable="false" />
+            <img src="sim/livsyn.png?v=8" alt="LIVSYN 灵生" draggable="false" />
           </div>
         </section>
         <section class="ctrl-card">
@@ -378,7 +378,7 @@
         </div>
         <p id="notice"></p>
         <p>
-          仅共享当前仿真标签页。每步发送一张可见截图、当前任务和本轮操作记录。问答只看一帧。CUA
+          本页直接绘制仿真工作区，无需共享屏幕。每步发送一张可见截图、当前任务和本轮操作记录。问答只看一帧。CUA
           至多请求 12 次，可能产生费用。按 Esc 停止。
         </p>
         <output id="config-error" role="alert"></output>
@@ -389,6 +389,6 @@
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=7"></script>
+    <script type="module" src="./teleop.js?v=8"></script>
   </body>
 </html>

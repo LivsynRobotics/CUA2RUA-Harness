@@ -1,5 +1,5 @@
-import { share, inputs } from './screen.js?v=7'
-import { controls } from './guide.js?v=7'
+import { observe, inputs } from './screen.js?v=8'
+import { controls } from './guide.js?v=8'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 function routeURL(value) {
@@ -44,7 +44,7 @@ export function connect(stopTerminal) {
     $('audit-content').textContent = ''
     messages.replaceChildren()
     messages.classList.remove('expanded')
-    message('只看当前标签页 · 下达任务后选择共享此标签页。Esc 随时接管。')
+    message('仅发送仿真工作区画面，无需共享屏幕。按 Esc 可随时接管。')
   }
   function stop() {
     if (!run || run.signal.aborted) return
@@ -233,15 +233,16 @@ export function connect(stopTerminal) {
     const history = [],
       input = inputs()
     let capture
-    status('选择此标签页')
+    status('准备画面')
     try {
-      capture = await share(signal, stop)
+      capture = observe(signal)
       signal.throwIfAborted()
       $('query').value = ''
       message(task, true)
       for (let i = 0; i < (control ? 12 : 1); i++) {
         status('看屏 · ' + (i + 1))
         const shot = await capture.frame()
+        status('等待模型 · ' + (i + 1))
         const result = await request(task, history, control, shot, signal)
         capture.check()
         if (!control || !result.action) {
@@ -276,16 +277,14 @@ export function connect(stopTerminal) {
       }
       message('已达到 12 步上限，本轮停止。')
     } catch (err) {
-      if (!signal.aborted)
-        message(
-          err.name === 'NotAllowedError'
-            ? '未共享当前标签页，没有发送截图。'
-            : err.message,
-        )
+      if (!signal.aborted) {
+        if (!history.length && !$('query').value) $('query').value = task
+        message('本轮停止 · ' + (err.message || '请求失败，请检查模型通道。'))
+      }
     } finally {
       capture?.close()
       run = null
-      status('RGB · 未共享')
+      status('页内 RGB')
     }
   }
   clear()

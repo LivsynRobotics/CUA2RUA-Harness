@@ -1,80 +1,138 @@
-// No simulator import. Only a verified, live capture of this tab is accepted.
-const handle = crypto.randomUUID()
-const devices = navigator.mediaDevices
-devices?.setCaptureHandleConfig?.({
-  handle,
-  permittedOrigins: [location.origin],
-})
+// Paint the existing workspace inside this page. No desktop capture or simulator access.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const $ = (id) => document.getElementById(id)
-export async function share(signal, stop) {
-  if (!devices?.setCaptureHandleConfig || !devices.getDisplayMedia)
-    throw Error('请在桌面版 Chrome 中打开此页，仅共享当前标签页。')
-  const stream = await devices.getDisplayMedia({
-    preferCurrentTab: true,
-    selfBrowserSurface: 'include',
-    surfaceSwitching: 'exclude',
-    monitorTypeSurfaces: 'exclude',
-    video: { frameRate: 10 },
-    audio: false,
-  })
-  const track = stream.getVideoTracks()[0],
-    video = document.createElement('video')
-  const close = () => {
-    track.stop()
-    video.srcObject = null
-    $('pointer').hidden = true
-  }
+const background = '#070b11'
+
+export function observe(signal) {
+  const root = document.querySelector('.workspace')
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx.drawElementImage || !canvas.requestPaint || !canvas.moveBefore)
+    throw Error('当前浏览器无法绘制仿真界面，请用最新版桌面 Chrome 打开。')
+  const w = innerWidth,
+    h = innerHeight
+  const narrow = matchMedia('(max-width: 760px)').matches,
+    pageTop = scrollY
+  const ratio = Math.min(devicePixelRatio, 2, 4096 / w, 4096 / h)
+  canvas.width = Math.round(w * ratio)
+  canvas.height = Math.round(h * ratio)
+  canvas.content = 'drawable'
+  canvas.style.cssText = 'display:block;width:100vw;height:100vh'
   function check() {
     signal.throwIfAborted()
-    if (
-      track.readyState !== 'live' ||
-      track.getSettings().displaySurface !== 'browser' ||
-      track.getCaptureHandle?.()?.handle !== handle
-    )
-      throw Error('无法确认共享的是当前仿真标签页。已停止，未发送此画面。')
     if (document.hidden || $('config').open || $('audit').open)
-      throw Error('页面已离开或正在设置，已停止。')
+      throw Error('请保持仿真页面可见。')
+    if (innerWidth !== w || innerHeight !== h)
+      throw Error('窗口尺寸已变更，请重新开始。')
   }
-  try {
-    check()
-    signal.addEventListener('abort', close, { once: true })
-    track.onended = stop
-    track.oncapturehandlechange = () => {
-      if (track.getCaptureHandle()?.handle !== handle) stop()
+  function close() {
+    $('pointer').hidden = true
+    canvas.onpaint = null
+    if (root.parentNode === canvas) canvas.parentNode.moveBefore(root, canvas)
+    root.removeAttribute('drawable')
+    root.style.removeProperty('width')
+    canvas.remove()
+    if (narrow) {
+      const top = root.scrollTop
+      root.style.removeProperty('height')
+      root.style.removeProperty('overflow')
+      window.scrollTo(0, top)
     }
-    video.muted = true
-    video.playsInline = true
-    video.srcObject = stream
-    await video.play()
-    check()
-  } catch (e) {
-    close()
-    throw e
+  }
+  let pending
+  canvas.onpaint = () => {
+    try {
+      ctx.fillStyle = background
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawElementImage(root, 0, 0, canvas.width, canvas.height)
+      // Accelerated nested canvases may be omitted by the browser's paint pass.
+      // Composite only the visible RGB surfaces at the same display coordinates.
+      for (const camera of root.querySelectorAll('.cam-body canvas')) {
+        const r = camera.getBoundingClientRect()
+        if (r.width && r.height)
+          ctx.drawImage(
+            camera,
+            (r.x * canvas.width) / w,
+            (r.y * canvas.height) / h,
+            (r.width * canvas.width) / w,
+            (r.height * canvas.height) / h,
+          )
+      }
+      pending?.resolve()
+    } catch (e) {
+      pending?.reject(e)
+    }
   }
   async function frame() {
     $('pointer').hidden = true
-    await wait(390)
+    await wait(180)
     check()
-    const w = innerWidth,
-      h = innerHeight
-    if (
-      !video.videoWidth ||
-      Math.abs(video.videoWidth / video.videoHeight - w / h) > 0.018
-    )
-      throw Error('共享画面尺寸变化，请重新开始。')
-    const canvas = document.createElement('canvas')
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(Error('界面绘制超时，请保持此页可见并重试。')),
+        3000,
+      )
+      pending = {
+        resolve: () => {
+          clearTimeout(timer)
+          resolve()
+        },
+        reject: (e) => {
+          clearTimeout(timer)
+          reject(e)
+        },
+      }
+      canvas.requestPaint()
+    }).finally(() => (pending = null))
+    check()
+    const output = document.createElement('canvas')
     const scale = Math.min(1, 1600 / w, 1200 / h)
-    canvas.width = Math.round(w * scale)
-    canvas.height = Math.round(h * scale)
-    const ctx = canvas.getContext('2d')
-    ctx.scale(canvas.width / w, canvas.height / h)
-    ctx.drawImage(video, 0, 0, w, h)
-    // The agent's own dock and conversation are excluded from the observation.
-    const r = document.querySelector('.dock').getBoundingClientRect()
-    ctx.fillStyle = '#070b11'
-    ctx.fillRect(r.left - 2, r.top - 2, r.width + 4, r.height + 4)
-    return canvas.toDataURL('image/jpeg', 0.9)
+    output.width = Math.round(w * scale)
+    output.height = Math.round(h * scale)
+    const g = output.getContext('2d')
+    g.scale(output.width / w, output.height / h)
+    g.drawImage(canvas, 0, 0, w, h)
+    const dock = document.querySelector('.dock').getBoundingClientRect()
+    g.fillStyle = background
+    g.fillRect(dock.x - 2, dock.y - 2, dock.width + 4, dock.height + 4)
+    const zoom = $('zoom-frame')
+    if (!zoom.hidden) {
+      const img = zoom.querySelector('img'),
+        r = img.getBoundingClientRect()
+      await img.decode()
+      check()
+      const k = Math.min(
+        r.width / img.naturalWidth,
+        r.height / img.naturalHeight,
+      )
+      const iw = k * img.naturalWidth,
+        ih = k * img.naturalHeight
+      g.fillRect(0, 0, w, h)
+      g.drawImage(
+        img,
+        r.x + (r.width - iw) / 2,
+        r.y + (r.height - ih) / 2,
+        iw,
+        ih,
+      )
+    }
+    return output.toDataURL('image/jpeg', 0.9)
+  }
+  check()
+  try {
+    root.before(canvas)
+    root.setAttribute('drawable', '')
+    root.style.width = '100vw'
+    if (narrow) {
+      root.style.height = h + 'px'
+      root.style.overflow = 'auto'
+    }
+    canvas.moveBefore(root, null)
+    if (narrow) root.scrollTop = pageTop
+    canvas.requestPaint()
+  } catch (e) {
+    close()
+    throw e
   }
   return { frame, check, close }
 }
@@ -124,7 +182,14 @@ export function inputs() {
     signal.throwIfAborted()
     const target = document.elementFromPoint(px, py)
     if (kind.startsWith('scroll')) {
-      const box = target?.closest('.terminal,.teaching,.right-col,#episode')
+      let box = target?.closest('.terminal,.teaching,.right-col,#episode')
+      if (
+        matchMedia('(max-width: 760px)').matches &&
+        (!box ||
+          box.scrollHeight <= box.clientHeight ||
+          box.matches('.right-col'))
+      )
+        box = target?.closest('.workspace')
       if (!box) return '请在仿真面板内滚动'
       box.scrollBy(0, kind === 'scrollUp' ? -240 : 240)
       return '已滚动'
