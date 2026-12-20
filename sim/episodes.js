@@ -75,7 +75,7 @@ export function episodes(sim, redraw) {
       ...(show ? ['回放只供观察。运行代码将切换到对应的仿真练习。'] : []),
       ...(sim.key
         ? [
-            '右臂 right_arm()，左臂 left_arm()。默认右臂，下降时夹爪自动朝下。对准钥匙，夹住后抬高，，handover() 辅助换手并将钥匙立起，自动切到左臂。插到底再用负偏航顺时针转锁。',
+            '右臂 right_arm()，左臂 left_arm()。默认右臂，下降时夹爪自动朝下。对准钥匙杆，夹住后抬高。用 handover() 交接，左臂会接过钥匙并立起。插到底再用负偏航顺时针转锁。',
           ]
         : []),
       ...(show && lesson ? [] : [scene.goal]),

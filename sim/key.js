@@ -1,5 +1,7 @@
 // Dual-arm practice. Distances are metres, angles are degrees.
 // The original RoboDojo meshes use the centre of the bow and the lock base.
+// The key tip lies 52.85 mm below the bow and the slot top is at 55 mm.
+const seatedHeight = .055 + .05285 - .025
 const lock = [-0.12, -0.1]
 const home = (side) => [side * 0.3, side === 1 ? -0.16 : -0.13, 0.105, 0, 0, 0]
 const idle = (side) => ({ pose: home(side), tilt: 78, gap: 0.046 })
@@ -203,7 +205,7 @@ export class DualKey {
       } else {
         a.gap = 0.002
         this.message =
-          this.owner === -1 ? '未夹住 · 右臂对准钥匙圆柄再下降' : '请用双臂交接'
+          this.owner === -1 ? '未夹住 · 右臂对准钥匙杆再下降' : '请用双臂交接'
       }
     } else {
       const k = axes.indexOf(action)
@@ -247,11 +249,11 @@ export class DualKey {
           Math.hypot(p[3], p[4]) <= 7 &&
           Math.abs(p[5] - this.turn) <= 6
         if (this.seated && j === 5) this.turn = p[5] = clamp(p[5], -60, 0)
-        if (!this.seated && aligned && action === 'down' && p[2] <= 0.086) {
+        if (!this.seated && aligned && action === 'down' && p[2] <= seatedHeight) {
           this.seated = true
           p[5] = this.turn
         }
-        if (this.seated && p[2] > 0.086) {
+        if (this.seated && p[2] > seatedHeight) {
           this.seated = false
           this.turn = 0
         }

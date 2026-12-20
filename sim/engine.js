@@ -1,4 +1,4 @@
-import { DualKey, keyScene, keyXML } from './key.js?v=12'
+import { DualKey, keyScene, keyXML } from './key.js?v=13'
 import load from './mujoco.js'
 
 async function unpack(name) {
