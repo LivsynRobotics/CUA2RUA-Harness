@@ -401,6 +401,8 @@ details code {
 }
 #control-guide {
   display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.6;
   padding: 9px 2px;
   cursor: text;

@@ -1,5 +1,4 @@
 import { parse } from './program.js?v=8'
-import { controls } from './guide.js?v=9'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 function loaded(el, event) {
@@ -220,7 +219,6 @@ export function studio(s, feedback, act, ep) {
   for (const b of document.querySelectorAll('[data-tab]'))
     b.onclick = () => pick(b.dataset.tab)
   pick('rua')
-  $('control-guide').textContent = controls
   $('erase').onclick = () => {
     editor.value = ''
     editor.focus()

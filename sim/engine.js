@@ -20,6 +20,8 @@ export async function init() {
     new TextDecoder().decode(raw.subarray(4, start)),
   )
   manifest[0].goal = '将刀尖移到筒口上方，张开夹爪。落在筒内即可，不用对准正中心或降到指定高度。'
+  manifest[10].goal = 'Panda 单臂练习从已夹住钥匙开始。先在高处调整滚转、俯仰和偏航，对准斜锁孔，下降插入后再张开。按松手时的位置与姿态判定，不含换手或插入后转锁。'
+  manifest[11].goal = 'Panda 单臂练习从已夹住硬币开始。先在高处调整滚转、俯仰和偏航，对准斜槽，下降后再张开。按松手时的位置与姿态判定。'
   for (const [name, len] of files) {
     const path = '/assets/' + name
     mj.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))

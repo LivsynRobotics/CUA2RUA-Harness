@@ -1,3 +1,12 @@
+import { controls } from './guide.js?v=11'
+
+// Task-specific guidance is shown on the page. The model sees it only in RGB.
+const demonstrations = [
+  'ARX X5 双臂示教 · 拾起钥匙，换手，插到底后再转动钥匙。从上方看，顺时针转约 60°，保持插入。',
+  'ARX X5 示教 · 从支架上取下硬币，投入存钱罐。',
+  'LIBERO 示教 · 把黑碗放到盘子上。',
+  'LIBERO 示教 · 把奶酪放入黑碗。',
+]
 const $ = (id) => document.getElementById(id)
 const titles = ['插入并转动钥匙', '存钱罐投币', '黑碗放盘', '奶酪入碗']
 export function episodes(sim, redraw) {
@@ -50,7 +59,19 @@ export function episodes(sim, redraw) {
     $('practice').textContent = show ? '切换到仿真' : '查看原始示教'
     $('practice').classList.toggle('active', show)
     $('practice').hidden = sim.task < 10
+    const scene = sim.scenes[sim.task]
+    const reference = demonstrations[sim.task - 10]
     $('episode-label').hidden = !show
+    $('episode-label').textContent = show
+      ? reference + ' 原始回放仅供观察。'
+      : ''
+    $('control-guide').textContent = [
+      show ? reference : '当前练习 · ' + scene.name,
+      ...(show ? ['回放只供观察。运行代码将切换到独立的 Panda 单臂练习。'] : []),
+      scene.goal,
+      '',
+      controls,
+    ].join('\n')
     $('sim-info').hidden = show
     $('source').textContent = show ? '数据集 ↗' : '任务定义 ↗'
     $('source').href = show
@@ -87,7 +108,7 @@ export function episodes(sim, redraw) {
     panel.classList.add('loading')
     $('ep-title').textContent = '载入原始示教…'
     slider.value = 0
-    $('episode-label').textContent = ''
+    $('episode-label').title = ''
     $('preview-data').inert = true
     $('ep-id').textContent = ''
     try {
@@ -96,7 +117,7 @@ export function episodes(sim, redraw) {
       const data = await res.json()
       if (token !== generation) return
       recording = data
-      $('episode-label').textContent = data.instruction
+      $('episode-label').title = data.instruction
       if (live()) $('source').href = data.source
       $('ep-title').textContent =
         (i < 12 ? 'RoboDojo  /  ARX X5' : 'LIBERO Goal  /  Panda') +

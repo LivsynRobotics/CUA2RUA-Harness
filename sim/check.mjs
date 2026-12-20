@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { init } from './engine.js'
+import { controls } from './guide.js'
 import { Feedback } from './feedback.js'
 vm.runInThisContext(
   fs.readFileSync(new URL('../three.min.js', import.meta.url), 'utf8'),
@@ -10,6 +11,10 @@ vm.runInThisContext(
 global.fetch = async (url) => new Response(fs.readFileSync(url))
 const s = await init()
 assert.equal(s.scenes.length, 14)
+assert.doesNotMatch(controls, /螺丝刀|无需下降|质检|交接|钥匙|硬币/)
+assert.match(s.scenes[10].goal, /已夹住钥匙.*下降插入后再张开/)
+assert.match(s.scenes[11].goal, /已夹住硬币/)
+assert.doesNotMatch(s.scenes[10].goal, /螺丝刀|无需下降|硬币/)
 
 // Exercise the actual drop physics and the same feedback path as the UI.
 function drop(right, backward, down, expected) {
