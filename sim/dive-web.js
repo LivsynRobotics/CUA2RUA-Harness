@@ -1,5 +1,5 @@
 import { observe, inputs } from './screen.js?v=8'
-import { controls } from './guide.js?v=8'
+import { controls } from './guide.js?v=9'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 function routeURL(value) {
@@ -239,7 +239,8 @@ export function connect(stopTerminal) {
       signal.throwIfAborted()
       $('query').value = ''
       message(task, true)
-      for (let i = 0; i < (control ? 12 : 1); i++) {
+      for (let i = 0; ; i++) {
+        signal.throwIfAborted()
         status('看屏 · ' + (i + 1))
         const shot = await capture.frame()
         status('等待模型 · ' + (i + 1))
@@ -266,6 +267,8 @@ export function connect(stopTerminal) {
           text: a.text?.slice(0, 900),
           reason: String(a.reason || '').slice(0, 220),
         })
+        // Keep the first observation and the 15 most recent actions on long runs.
+        if (history.length > 16) history.splice(1, 1)
         if (outcome.startsWith('未') || outcome.startsWith('请'))
           message(outcome)
         // Wait for the same disabled editor a human sees, never inspect the simulation.
@@ -275,7 +278,6 @@ export function connect(stopTerminal) {
           await wait(180)
         }
       }
-      message('已达到 12 步上限，本轮停止。')
     } catch (err) {
       if (!signal.aborted) {
         if (!history.length && !$('query').value) $('query').value = task

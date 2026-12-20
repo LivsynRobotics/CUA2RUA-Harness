@@ -1,5 +1,5 @@
 import { parse } from './program.js?v=8'
-import { controls } from './guide.js?v=8'
+import { controls } from './guide.js?v=9'
 const $ = (id) => document.getElementById(id)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 function loaded(el, event) {

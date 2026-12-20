@@ -75,15 +75,23 @@ export class Feedback {
     const { gx_mj, gy_mj } = s.scenes[s.task]
     return Math.hypot(x - gx_mj, y - gy_mj) < 0.04 && z >= 0.075 && z <= 0.16
   }
-  // Metres, using the object's origin immediately before opening the gripper.
+  // Scene 01 has its body origin at the bit tip. Inspect the actual landing,
+  // including off-centre drops. A tip resting on the rim or table is outside.
+  inCup() {
+    const s = this.sim
+    const cup = s.cup
+    const [cx, cy, cz] = s.position(cup.body)
+    const [x, y, z] = s.position(s.item)
+    return Math.hypot(x - cx, y - cy) < cup.radius &&
+      z - cz >= cup.floor - 0.004 && z - cz < cup.rim
+  }
+  // Other exercises retain their release-time checks in metres.
   releaseOK() {
     const s = this.sim
     const [x, y, z] = s.position(s.item)
     const { gx_mj, gy_mj } = s.scenes[s.task]
     const dist = Math.hypot(x - gx_mj, y - (this.bin ?? gy_mj))
     switch (s.task) {
-      case 0:
-        return dist <= 0.025 && z >= 0 && z <= 0.045
       case 1:
         return dist <= 0.045 && z >= 0.062 + 0.12 - 0.003
       case 2:
@@ -114,7 +122,7 @@ export class Feedback {
   apply(payload) {
     const s = this.sim
     const releasing = payload.action === 'open' && s.held
-    let ok = releasing && this.releaseOK()
+    let ok = releasing && s.task !== 0 && this.releaseOK()
     if (payload.action !== 'set_step')
       this.finalWrist = releasing && s.scenes[s.task].pose ? s.wrist() : null
     const held = s.held
@@ -160,6 +168,14 @@ export class Feedback {
     }
     if (releasing) {
       this.actions.replaceChildren()
+      if (s.task === 0) {
+        const landed = this.inCup()
+        this.message(
+          landed ? '已完成 · 螺丝刀已落入筒内' : '未入筒 · 重置后对准筒口上方再松手',
+          !landed,
+        )
+        return
+      }
       this.message(
         ok ? '已达到松手条件' : '失败 · 未达到目标就松手，可重置重试',
         !ok,

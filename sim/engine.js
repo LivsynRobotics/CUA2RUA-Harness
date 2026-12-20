@@ -19,13 +19,34 @@ export async function init() {
   const { manifest, files } = JSON.parse(
     new TextDecoder().decode(raw.subarray(4, start)),
   )
+  // Only the opening exercise gets the wider cup. Keep the source archive intact.
+  const first = manifest[0]
+  first.goal = '将刀尖移到筒口上方，直接张开夹爪。落入筒内即成功，无需下降。'
   for (const [name, len] of files) {
     const path = '/assets/' + name
     mj.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')))
-    mj.FS.writeFile(path, raw.subarray(start, start + len), { canOwn: true })
+    let bytes = raw.subarray(start, start + len)
+    if (name === first.xml_path) bytes = practiceCup(bytes)
+    mj.FS.writeFile(path, bytes, { canOwn: true })
     start += len
   }
   return new Teleop(mj, manifest)
+}
+
+// Scale the cup meshes and every collision proxy in the horizontal plane
+// before MuJoCo compiles the scene. The rim and floor keep their original Z.
+function practiceCup(bytes) {
+  const scale = 2
+  const xy = (_, attr, x, y, z) =>
+    `${attr}="${Number(x) * scale} ${Number(y) * scale} ${z}"`
+  const xml = new TextDecoder().decode(bytes)
+    .replace(/<mesh name="tc_cup_(?:body|rim)"/g, tag =>
+      tag + ` scale="${scale} ${scale} 1"`)
+    .replace(/<geom name="cup_col_base"[^>]+>/, tag =>
+      tag.replace(/size="([\d.]+) /, (_, r) => `size="${Number(r) * scale} `))
+    .replace(/<geom name="cup_col_wall_\d+"[^>]+>/g, tag =>
+      tag.replace(/(pos|size)="([^ ]+) ([^ ]+) ([^"]+)"/g, xy))
+  return new TextEncoder().encode(xml)
 }
 
 const items = [
@@ -106,6 +127,16 @@ export class Teleop {
         jr: new mj.DoubleBuffer(3 * m.nv),
       })
       const body = (name) => mj.mj_name2id(m, 1, name)
+      if (task === 0) {
+        const wall = mj.mj_name2id(m, 5, 'cup_col_wall_0') * 3
+        const floor = mj.mj_name2id(m, 5, 'cup_col_base') * 3
+        this.cup = {
+          body: body('tool_cup'),
+          radius: m.geom_pos[wall] - m.geom_size[wall + 1],
+          rim: m.geom_pos[wall + 2] + m.geom_size[wall + 2],
+          floor: m.geom_pos[floor + 2] + m.geom_size[floor + 1],
+        }
+      }
       this.hand = body('hand')
       this.item =
         task >= 10 ? body('payload') : items[task] ? body(items[task]) : -1
@@ -300,7 +331,9 @@ export class Teleop {
       d.ctrl[7] = d.qpos[7] = d.qpos[8] = action === 'open' ? 0.04 : 0
       if (action === 'open') {
         this.held = false
-        for (let i = 0; i < 150; i++) mj.mj_step(m, d)
+        // Allow a high drop and any rim bounce to settle before scoring.
+        const steps = this.task === 0 ? 500 : 150
+        for (let i = 0; i < steps; i++) mj.mj_step(m, d)
       } else if (
         this.task !== 9 &&
         this.item >= 0 &&

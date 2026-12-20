@@ -10,6 +10,33 @@ vm.runInThisContext(
 global.fetch = async (url) => new Response(fs.readFileSync(url))
 const s = await init()
 assert.equal(s.scenes.length, 14)
+
+// Exercise the actual drop physics and the same feedback path as the UI.
+function drop(right, backward, down, expected) {
+  s.load(0)
+  const f = new Feedback(
+    s,
+    { classList: { toggle() {} } },
+    { replaceChildren() {} },
+  )
+  for (const [action, count] of [
+    ['right', right],
+    ['backward', backward],
+    [down < 0 ? 'up' : 'down', Math.abs(down)],
+    ['open', 1],
+  ])
+    for (let i = 0; i < count; i++) f.apply({ action })
+  assert.equal(s.held, false)
+  assert.equal(f.output.textContent.startsWith('已完成'), expected,
+    [right, backward, down, f.output.textContent].join(' '))
+}
+for (let r = 6; r <= 10; r++)
+  for (let b = 2; b <= 6; b++) drop(r, b, 0, true)
+for (const down of [-6, 4, 6]) drop(8, 4, down, true)
+drop(0, 0, 0, false)
+drop(2, 4, 0, false)
+console.log('Scene 01 passed 25 overhead drops, 3 other heights and 2 misses')
+
 for (let i = 0; i < 10; i++) {
   s.load(i)
   s.action({ action: 'right' })

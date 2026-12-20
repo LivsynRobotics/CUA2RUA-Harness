@@ -6,8 +6,8 @@ Serve the branch root over HTTP. The main page runs locally in a modern browser 
 
 - The original ten MJCF scenes, manifest, Panda model and meshes come from the C2R-MuJoCo-Teleop archive. The controller in engine.js ports the Panda Jacobian IK, swept collision checks, gripper and simulation steps from mujoco_server.py. It retains the source's 18 cm proximity test and pose synchronization for held objects. This is assisted teleoperation. It does not evaluate force closure.
 - view.js renders compiled geometry in Three.js, in RGB. Lighting and framing differ from the Python renderer. The Livsyn wordmark on the workbench is visual only.
-- feedback.js adds browser-side release checks and same-device operator inputs for sorting, handover and corridor interruptions. Tolerances use object origins in metres before opening, not a score from the Python server. The tests do not certify physical stability after release. The button task checks spring travel in order. The push task checks slider position after fingertip contact.
-- To smoke-test scene 01 at the default step, press Right 8 times, Down Arrow 4 times, Shift 6 times and Q. Reset and press Q immediately to test an early release. Scene 02 uses Right once, Up Arrow 4 times, Shift 20 times, W, Space 6 times and Q.
+- feedback.js adds browser-side release checks and same-device operator inputs for sorting, handover and corridor interruptions. Scene 01 scales the cup meshes and colliders horizontally by 2. After one simulated second the bit tip must be inside the cup. Release height is unrestricted. Other release checks use the object origin immediately before opening unless otherwise noted. The button task checks spring travel in order. The push task checks slider position after fingertip contact.
+- To smoke-test scene 01 at the default step, press Right 8 times, Down Arrow 4 times and Q. No descent is needed. Reset and press Q immediately to test an early release. Scene 02 uses Right once, Up Arrow 4 times, Shift 20 times, W, Space 6 times and Q.
 
 ## New examples and LivsynDive Web
 

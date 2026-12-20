@@ -253,7 +253,7 @@
         <section data-pane="teach" hidden class="pane teaching">
           <header class="row">
             <b>示教轨迹</b
-            ><a href="./data/C2R-teaching.zip" download>下载示教素材 ↓</a
+            ><a href="./data/C2R-teaching.zip?v=9" download>下载示教素材 ↓</a
             ><button id="clear-teach" class="chip-btn">清空</button>
           </header>
           <div id="drop-zone">
@@ -378,8 +378,8 @@
         </div>
         <p id="notice"></p>
         <p>
-          本页直接绘制仿真工作区，无需共享屏幕。每步发送一张可见截图、当前任务和本轮操作记录。问答只看一帧。CUA
-          至多请求 12 次，可能产生费用。按 Esc 停止。
+          本页直接绘制仿真工作区，无需共享屏幕。每步发送一张可见截图、当前任务和首步和最近 15 步操作记录。问答只看一帧。CUA
+          不设总步数上限，每步调用模型可能产生费用。按 Esc 停止。
         </p>
         <output id="config-error" role="alert"></output>
         <div class="divebar">
@@ -389,6 +389,6 @@
       </form>
     </dialog>
     <script src="./three.min.js"></script>
-    <script type="module" src="./teleop.js?v=8"></script>
+    <script type="module" src="./teleop.js?v=9"></script>
   </body>
 </html>
