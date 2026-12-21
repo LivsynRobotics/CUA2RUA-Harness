@@ -125,4 +125,4 @@ Run `node sim/sim/check.mjs` to check all 14 tasks. See [simulator credits](sim/
 
 ## License & credits
 
-The [MIT license](LICENSE) covers the source code, including the original Freefall attribution. Livsyn branding, demo footage and music are excluded. Music by Yara Blok, [Warm Rock](https://www.bilibili.com/video/BV1Mq6mYsEce/).
+The [MIT license](LICENSE) covers the source code, including the original Freefall attribution. Livsyn branding and demo footage are excluded.
